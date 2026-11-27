@@ -386,13 +386,13 @@ public class TelegramWebhookService {
             messageBuilder.append("\nВремя бронирования: ").append(formattedTime);
         }
 
-        String pickup = CustomerReplyTemplate.pickupBlockHtml(order, false);
+        String pickup = CustomerReplyTemplate.pickupBlockHtml(order, false, true);
         if (pickup != null) {
             messageBuilder.append(pickup);
         }
         messageBuilder.append("\n\nЗаказ закреплён за ").append(CustomerReplyTemplate.esc(reserverName)).append(".  Если появятся вопросы — используйте команду /help.");
 
-        telegramBotService.sendMessage(chatId, new TelegramBotService.TelegramMessagePayload(
+        boolean customerNotified = telegramBotService.sendMessage(chatId, new TelegramBotService.TelegramMessagePayload(
                 messageBuilder.toString(),
                 null,
                 null,
@@ -401,7 +401,7 @@ public class TelegramWebhookService {
 
         User user = order.getUser();
         try {
-            telegramOrderNotificationService.notifyNewOrder(order);
+            telegramOrderNotificationService.notifyNewOrder(order, customerNotified);
         } catch (Exception e) {
             log.error("Failed to send configured Telegram order notification for order {}",
                     order.getOrderNumber(), e);

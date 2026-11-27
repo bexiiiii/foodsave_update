@@ -31,7 +31,7 @@ final class CustomerReplyTemplate {
     /** Null for courier orders and orders without a store: the template is for pickup only. */
     static String build(Order order) {
         Store store = order == null ? null : order.getStore();
-        if (store == null || order.getDeliveryType() == DeliveryType.COURIER) {
+        if (store == null || isCourier(order)) {
             return null;
         }
         List<String> lines = new ArrayList<>();
@@ -52,8 +52,8 @@ final class CustomerReplyTemplate {
         if (gis != null) {
             lines.add("2ГИС: " + gis);
         }
-        if (!trim(store.getClosingHours()).isEmpty()) {
-            lines.add("Забрать до: " + trim(store.getClosingHours()));
+        if (!hhmm(store.getClosingHours()).isEmpty()) {
+            lines.add("Забрать до: " + hhmm(store.getClosingHours()));
         }
         String phone = trim(store.getPhone());
         if (!phone.isEmpty()) {
@@ -67,15 +67,15 @@ final class CustomerReplyTemplate {
     /**
      * Extra lines for the confirmation a Telegram-linked customer gets automatically after booking
      * (HTML, every value escaped). Null for courier orders or when there is nothing to add.
-     * withAddressAndTime: the confirmation does not show the address and pickup time yet.
+     * withAddress / withTime: the confirmation does not show the address / pickup time itself.
      */
-    static String pickupBlockHtml(Order order, boolean withAddressAndTime) {
+    static String pickupBlockHtml(Order order, boolean withAddress, boolean withTime) {
         Store store = order == null ? null : order.getStore();
-        if (store == null || order.getDeliveryType() == DeliveryType.COURIER) {
+        if (store == null || isCourier(order)) {
             return null;
         }
         List<String> lines = new ArrayList<>();
-        if (withAddressAndTime && !trim(store.getAddress()).isEmpty()) {
+        if (withAddress && !trim(store.getAddress()).isEmpty()) {
             lines.add("Адрес: " + esc(trim(store.getAddress())));
         }
         if (!trim(store.getPickupInstructions()).isEmpty()) {
@@ -85,8 +85,8 @@ final class CustomerReplyTemplate {
         if (gis != null) {
             lines.add("📍 <a href=\"" + esc(gis) + "\">Открыть в 2ГИС</a>");
         }
-        if (withAddressAndTime && !trim(store.getClosingHours()).isEmpty()) {
-            lines.add("Забрать до: " + esc(trim(store.getClosingHours())));
+        if (withTime && !hhmm(store.getClosingHours()).isEmpty()) {
+            lines.add("Забрать до: " + esc(hhmm(store.getClosingHours())));
         }
         String phone = trim(store.getPhone());
         if (!phone.isEmpty()) {
@@ -97,6 +97,47 @@ final class CustomerReplyTemplate {
             return null;
         }
         return "\n\n<b>Как забрать</b>\n" + String.join("\n", lines);
+    }
+
+    /** What the automatic pickup block tells the customer, for the managers' note. Empty: nothing useful. */
+    static List<String> autoSentParts(Order order) {
+        List<String> parts = new ArrayList<>();
+        Store store = order == null ? null : order.getStore();
+        if (store == null || isCourier(order)) {
+            return parts;
+        }
+        if (!trim(store.getPickupInstructions()).isEmpty()) {
+            parts.add("как найти");
+        }
+        if (twoGisUrl(store) != null) {
+            parts.add("2ГИС");
+        }
+        if (!trim(store.getPhone()).isEmpty()) {
+            parts.add("номер продавца");
+        }
+        return parts;
+    }
+
+    /**
+     * Courier when marked so, or when the type is missing (app orders do not store it) and the
+     * delivery address is not the store's own address. Unknown is treated as courier: no pickup text.
+     */
+    static boolean isCourier(Order order) {
+        if (order.getDeliveryType() == DeliveryType.COURIER) {
+            return true;
+        }
+        if (order.getDeliveryType() == DeliveryType.PICKUP) {
+            return false;
+        }
+        String to = trim(order.getDeliveryAddress());
+        String store = order.getStore() == null ? "" : trim(order.getStore().getAddress());
+        return !to.isEmpty() && !to.equalsIgnoreCase(store);
+    }
+
+    /** "18:00:00" -> "18:00"; anything else as typed. */
+    static String hhmm(String value) {
+        String v = trim(value);
+        return v.matches("\\d{1,2}:\\d{2}:\\d{2}") ? v.substring(0, v.length() - 3) : v;
     }
 
     static String esc(String value) {
@@ -120,8 +161,8 @@ final class CustomerReplyTemplate {
         Store store = order.getStore();
         String storeName = store == null ? "" : trim(store.getName());
         String at = storeName.isEmpty() ? "" : " в «" + storeName + "»";
-        String close = store == null ? "" : trim(store.getClosingHours());
-        boolean courier = order.getDeliveryType() == DeliveryType.COURIER;
+        String close = store == null ? "" : hhmm(store.getClosingHours());
+        boolean courier = isCourier(order);
         String items = items(order);
 
         put(out, "📋 Нет боксов", items, box -> "Здравствуйте! К сожалению, " + box + at

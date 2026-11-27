@@ -50,6 +50,15 @@ public class TelegramOrderNotificationService {
 
     @Transactional
     public void notifyNewOrder(Order order) {
+        notifyNewOrder(order, null);
+    }
+
+    /**
+     * customerNotified: TRUE when the automatic Telegram confirmation reached the customer, FALSE when it
+     * was attempted and failed, null when the customer has no Telegram (support writes by hand).
+     */
+    @Transactional
+    public void notifyNewOrder(Order order, Boolean customerNotified) {
         if (order == null) {
             return;
         }
@@ -70,7 +79,10 @@ public class TelegramOrderNotificationService {
         String message;
         List<List<Map<String, Object>>> keyboard;
         try {
-            message = buildNewOrderMessage(notificationOrder);
+            message = buildNewOrderMessage(notificationOrder, customerNotified, true);
+            if (message.length() > TELEGRAM_TEXT_LIMIT) {
+                message = buildNewOrderMessage(notificationOrder, customerNotified, false);
+            }
             keyboard = buildNewOrderKeyboard(notificationOrder);
         } catch (Exception e) {
             log.error("Failed to build Telegram order notification for order id={}", order.getId(), e);
@@ -79,7 +91,13 @@ public class TelegramOrderNotificationService {
 
         for (Long chatId : chatIds) {
             try {
-                telegramBotService.sendManagerMessageWithKeyboard(chatId, message, keyboard);
+                boolean sent = telegramBotService.sendManagerMessageWithKeyboard(chatId, message, keyboard);
+                if (!sent) {         // e.g. a button Telegram rejects: the booking itself must still arrive
+                    log.warn("New order notification with buttons failed for chatId={} order={}, resending plain",
+                            chatId, notificationOrder.getId());
+                    telegramBotService.sendManagerMessage(chatId,
+                            new TelegramBotService.TelegramMessagePayload(message, null, null, null));
+                }
             } catch (Exception e) {
                 log.warn("Failed to send Telegram order notification to chatId={} orderId={}",
                         chatId, notificationOrder.getId(), e);
@@ -277,7 +295,9 @@ public class TelegramOrderNotificationService {
         return orderRepository.findById(order.getId()).orElse(order);
     }
 
-    private String buildNewOrderMessage(Order order) {
+    private static final int TELEGRAM_TEXT_LIMIT = 4000;
+
+    private String buildNewOrderMessage(Order order, Boolean customerNotified, boolean withReply) {
         Store store = order.getStore();
         User customer = order.getUser();
         String orderNumber = resolveOrderNumber(order);
@@ -325,11 +345,17 @@ public class TelegramOrderNotificationService {
         text.append("Создан: ").append(formatOrderTime(order.getCreatedAt()));
 
         String reply = CustomerReplyTemplate.build(order);
-        if (reply != null && customer != null && customer.getTelegramUserId() != null) {
-            text.append("\n\n✅ <b>Клиенту отправлено автоматически</b> в Telegram: адрес, как найти, 2ГИС и номер "
-                    + "продавца. Писать не нужно — ответ ниже на случай, если клиент напишет сам.");
+        if (reply != null && Boolean.TRUE.equals(customerNotified)) {
+            List<String> parts = CustomerReplyTemplate.autoSentParts(order);
+            text.append("\n\n✅ <b>Клиенту автоматически ушло в Telegram</b>: адрес")
+                    .append(parts.isEmpty() ? "" : ", " + String.join(", ", parts))
+                    .append(". Ответ ниже — если клиент напишет сам или чего-то не хватает.");
+        } else if (reply != null && Boolean.FALSE.equals(customerNotified)) {
+            text.append("\n\n⚠️ <b>Автосообщение клиенту в Telegram не дошло</b> — напишите вручную.");
         }
-        if (reply != null) {
+        if (reply != null && !withReply) {
+            text.append("\n\n(Готовый ответ не поместился — заказ слишком длинный.)");
+        } else if (reply != null) {
             text.append("\n\n<b>Готовый ответ клиенту</b> (нажмите на текст — скопируется):\n<pre>")
                     .append(html(reply)).append("</pre>");
         }

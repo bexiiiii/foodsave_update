@@ -54,12 +54,12 @@ class CustomerReplyTemplateTest {
         Store store = store(51.100875, 71.417329, "8 700 000 00 00");
         store.setName("KULINAR&CA | Нурлы жол");
         store.setPickupInstructions("вход <справа>");
-        String block = CustomerReplyTemplate.pickupBlockHtml(order(store, null, 1), true);
+        String block = CustomerReplyTemplate.pickupBlockHtml(order(store, null, 1), true, true);
         assertTrue(block.startsWith("\n\n<b>Как забрать</b>\nАдрес: Бухар жырау, 28Б\nКак найти: вход &lt;справа&gt;\n"));
         assertTrue(block.contains("<a href=\"https://2gis.kz/astana/search/KULINAR%26CA?m=71.417329%2C51.100875%2F17\">"));
         assertTrue(block.contains("Забрать до: 22:00"));
         assertTrue(block.contains("Номер продавца: 8 700 000 00 00."));
-        String short_ = CustomerReplyTemplate.pickupBlockHtml(order(store, null, 1), false);
+        String short_ = CustomerReplyTemplate.pickupBlockHtml(order(store, null, 1), false, false);
         assertFalse(short_.contains("Адрес:"));
         assertFalse(short_.contains("Забрать до"));
     }
@@ -68,8 +68,32 @@ class CustomerReplyTemplateTest {
     void noPickupBlockForCourierOrWhenNothingToAdd() {
         Order courier = order(store(51.1, 71.4, "1"), null, 1);
         courier.setDeliveryType(DeliveryType.COURIER);
-        assertNull(CustomerReplyTemplate.pickupBlockHtml(courier, true));
-        assertNull(CustomerReplyTemplate.pickupBlockHtml(order(store(null, null, null), null, 1), false));
+        assertNull(CustomerReplyTemplate.pickupBlockHtml(courier, true, true));
+        assertNull(CustomerReplyTemplate.pickupBlockHtml(order(store(null, null, null), null, 1), false, false));
+    }
+
+    @Test
+    void appOrderWithoutTypeButOtherAddressIsCourier() {
+        Order order = order(store(51.1, 71.4, "1"), null, 1);
+        order.setDeliveryType(null);
+        order.setDeliveryAddress("Кабанбай батыра 11, кв 5");
+        assertTrue(CustomerReplyTemplate.isCourier(order));
+        assertNull(CustomerReplyTemplate.build(order));
+        assertNull(CustomerReplyTemplate.pickupBlockHtml(order, true, true));
+        order.setDeliveryAddress("Бухар жырау, 28Б");
+        assertFalse(CustomerReplyTemplate.isCourier(order));
+        order.setDeliveryAddress(null);
+        assertFalse(CustomerReplyTemplate.isCourier(order));
+    }
+
+    @Test
+    void secondsAreTrimmedFromHours() {
+        assertEquals("18:00", CustomerReplyTemplate.hhmm("18:00:00"));
+        assertEquals("до закрытия", CustomerReplyTemplate.hhmm(" до закрытия "));
+        Store store = store(null, null, null);
+        store.setClosingHours("21:00:00");
+        String t = CustomerReplyTemplate.build(order(store, null, 1));
+        assertTrue(t.contains("Забрать до: 21:00") && !t.contains("21:00:00"), t);
     }
 
     @Test

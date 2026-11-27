@@ -22,7 +22,9 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -89,6 +91,70 @@ class NewOrderNotificationTest {
         assertTrue(!text.getValue().contains("Готовый ответ"));
         List<String> labels = keys.getValue().stream().flatMap(List::stream).map(b -> (String) b.get("text")).toList();
         assertEquals(List.of("📋 Нет боксов", "📋 Курьер", "📋 Отзыв"), labels);    // no chat button: bad phone
+    }
+
+    private String sentText(Boolean customerNotified, Order order) {
+        ReflectionTestUtils.setField(service, "recipientChatIds", "100");
+        when(orders.markOrderNotificationPending(anyLong())).thenReturn(1);
+        when(orders.findById(anyLong())).thenReturn(Optional.of(order));
+        when(bot.sendManagerMessageWithKeyboard(eq(100L), any(), any())).thenReturn(true);
+        service.notifyNewOrder(order, customerNotified);
+        ArgumentCaptor<String> text = ArgumentCaptor.forClass(String.class);
+        verify(bot).sendManagerMessageWithKeyboard(eq(100L), text.capture(), any());
+        return text.getValue();
+    }
+
+    @Test
+    void autoSentNoteOnlyWhenTelegramConfirmedIt() {
+        Order order = sampleOrder(DeliveryType.PICKUP, "+7 707 440 36 78");
+        String ok = sentText(true, order);
+        assertTrue(ok.contains("Клиенту автоматически ушло в Telegram</b>: адрес, 2ГИС, номер продавца."), ok);
+    }
+
+    @Test
+    void failedAutoSendTellsSupportToWrite() {
+        String t = sentText(false, sampleOrder(DeliveryType.PICKUP, "+7 707 440 36 78"));
+        assertTrue(t.contains("Автосообщение клиенту в Telegram не дошло"));
+        assertTrue(!t.contains("автоматически ушло"));
+    }
+
+    @Test
+    void noTelegramNoNote() {
+        String t = sentText(null, sampleOrder(DeliveryType.PICKUP, "+7 707 440 36 78"));
+        assertTrue(!t.contains("автоматически ушло") && !t.contains("не дошло"));
+    }
+
+    @Test
+    void rejectedButtonsFallBackToPlainMessage() {
+        ReflectionTestUtils.setField(service, "recipientChatIds", "100");
+        Order order = sampleOrder(DeliveryType.PICKUP, "+7 707 440 36 78");
+        when(orders.markOrderNotificationPending(anyLong())).thenReturn(1);
+        when(orders.findById(anyLong())).thenReturn(Optional.of(order));
+        when(bot.sendManagerMessageWithKeyboard(eq(100L), any(), any())).thenReturn(false);
+        service.notifyNewOrder(order);
+        ArgumentCaptor<TelegramBotService.TelegramMessagePayload> plain =
+                ArgumentCaptor.forClass(TelegramBotService.TelegramMessagePayload.class);
+        verify(bot).sendManagerMessage(eq(100L), plain.capture());
+        assertTrue(plain.getValue().text().startsWith("<b>🆕 Новая бронь #TEST-1</b>"));
+        assertNull(plain.getValue().buttonUrl());
+    }
+
+    @Test
+    void hugeOrderDropsReplyBlockToFitTelegram() {
+        Order order = sampleOrder(DeliveryType.PICKUP, "+7 707 440 36 78");
+        for (int i = 0; i < 60; i++) {
+            Product p = new Product();
+            p.setName("Очень длинное название бокса для проверки лимита номер " + i);
+            OrderItem it = new OrderItem();
+            it.setProduct(p);
+            it.setQuantity(1);
+            it.setUnitPrice(new BigDecimal("100"));
+            it.setTotalPrice(new BigDecimal("100"));
+            order.getItems().add(it);
+        }
+        String t = sentText(null, order);
+        assertTrue(!t.contains("<pre>"));
+        assertTrue(t.contains("Готовый ответ не поместился"));
     }
 
     static Order sampleOrder(DeliveryType type, String phone) {

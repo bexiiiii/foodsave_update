@@ -280,8 +280,10 @@ public class OrderService {
 
         // 1) Notify the customer
         User customer = order.getUser();
+        Boolean customerNotified = null;
         if (customer != null && customer.getTelegramUserId() != null) {
-            String pickup = CustomerReplyTemplate.pickupBlockHtml(order, true);
+            customerNotified = Boolean.FALSE;
+            String pickup = CustomerReplyTemplate.pickupBlockHtml(order, true, true);
             String customerText = "<b>Заказ #" + CustomerReplyTemplate.esc(orderNumber) + " оформлен ✅</b>\n"
                     + (storeName.isBlank() ? "" : CustomerReplyTemplate.esc(storeName) + "\n")
                     + "\n" + itemsBlock
@@ -289,7 +291,7 @@ public class OrderService {
                     + (pickup == null ? "" : pickup)
                     + "\n\nМы уведомим вас, когда заказ будет готов.";
             try {
-                telegramBotService.sendMessage(
+                customerNotified = telegramBotService.sendMessage(
                         customer.getTelegramUserId(),
                         new TelegramBotService.TelegramMessagePayload(customerText, null, "Мои заказы",
                                 telegramBotService.resolveButtonUrl("/orders"))
@@ -347,7 +349,7 @@ public class OrderService {
             log.info("Order {} notification sent to {} seller chat(s)", orderNumber, sellerChatIds.size());
         }
 
-        telegramOrderNotificationService.notifyNewOrder(order);
+        telegramOrderNotificationService.notifyNewOrder(order, customerNotified);
     }
 
     @Transactional

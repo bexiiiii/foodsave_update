@@ -218,9 +218,12 @@ public class MiniAppReservationService {
                 product.getStore() != null ? product.getStore().getId() : null);
 
         log.info("Sending Telegram confirmation...");
+        Boolean customerNotified = user.getTelegramUserId() == null ? null : Boolean.FALSE;
         try {
-            sendTelegramConfirmation(user, savedOrder, product);
-            log.info("Telegram confirmation sent");
+            if (customerNotified != null) {
+                customerNotified = sendTelegramConfirmation(user, savedOrder, product);
+            }
+            log.info("Telegram confirmation sent: {}", customerNotified);
         } catch (Exception e) {
             log.error("Failed to send Telegram confirmation", e);
         }
@@ -234,7 +237,7 @@ public class MiniAppReservationService {
         }
 
         try {
-            telegramOrderNotificationService.notifyNewOrder(savedOrder);
+            telegramOrderNotificationService.notifyNewOrder(savedOrder, customerNotified);
         } catch (Exception e) {
             log.error("Failed to send configured Telegram order notification for order {}",
                     savedOrder.getOrderNumber(), e);
@@ -272,12 +275,12 @@ public class MiniAppReservationService {
         String phone = order.getContactPhone() != null ? order.getContactPhone() : "—";
 
         StringBuilder text = new StringBuilder();
-        text.append("<b>🆕 Новый заказ #").append(order.getOrderNumber()).append("</b>\n");
-        text.append(orUnknown(store.getName())).append("\n\n");
-        text.append("• ").append(orUnknown(product.getName())).append(" × ").append(quantity).append("\n");
+        text.append("<b>🆕 Новый заказ #").append(html(order.getOrderNumber())).append("</b>\n");
+        text.append(html(orUnknown(store.getName()))).append("\n\n");
+        text.append("• ").append(html(orUnknown(product.getName()))).append(" × ").append(quantity).append("\n");
         text.append("\nИтого: ").append(formatPrice(order.getTotal())).append("\n");
-        text.append("Клиент: ").append(customerName).append("\n");
-        text.append("Телефон: ").append(phone);
+        text.append("Клиент: ").append(html(customerName)).append("\n");
+        text.append("Телефон: ").append(html(phone));
         appendBlacklistWarning(text, customer);
 
         for (Long chatId : sellerChatIds) {
@@ -303,15 +306,15 @@ public class MiniAppReservationService {
         }
     }
 
-    private void sendTelegramConfirmation(User user, Order order, Product product) {
+    private boolean sendTelegramConfirmation(User user, Order order, Product product) {
         Long chatId = user.getTelegramUserId();
         if (chatId == null) {
             log.warn("Skipping Telegram confirmation for order {} because chat id is missing", order.getId());
-            return;
+            return false;
         }
 
         String message = buildConfirmationMessage(user, order, product);
-        telegramBotService.sendMessage(chatId, new TelegramBotService.TelegramMessagePayload(
+        return telegramBotService.sendMessage(chatId, new TelegramBotService.TelegramMessagePayload(
                 message,
                 null,
                 null,
@@ -349,7 +352,7 @@ public class MiniAppReservationService {
         if (store != null && store.getClosingHours() != null && !store.getClosingHours().isBlank()) {
             messageBuilder.append("Заберите бокс до: ").append(html(store.getClosingHours())).append("\n");
         }
-        String pickup = CustomerReplyTemplate.pickupBlockHtml(order, false);
+        String pickup = CustomerReplyTemplate.pickupBlockHtml(order, false, false);
         if (pickup != null) {
             messageBuilder.append(pickup.substring(1)).append("\n\n");
         }
