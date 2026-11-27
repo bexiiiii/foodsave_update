@@ -325,6 +325,10 @@ public class TelegramOrderNotificationService {
         text.append("Создан: ").append(formatOrderTime(order.getCreatedAt()));
 
         String reply = CustomerReplyTemplate.build(order);
+        if (reply != null && customer != null && customer.getTelegramUserId() != null) {
+            text.append("\n\n✅ <b>Клиенту отправлено автоматически</b> в Telegram: адрес, как найти, 2ГИС и номер "
+                    + "продавца. Писать не нужно — ответ ниже на случай, если клиент напишет сам.");
+        }
         if (reply != null) {
             text.append("\n\n<b>Готовый ответ клиенту</b> (нажмите на текст — скопируется):\n<pre>")
                     .append(html(reply)).append("</pre>");

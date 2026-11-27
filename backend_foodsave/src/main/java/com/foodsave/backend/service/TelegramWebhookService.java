@@ -372,10 +372,10 @@ public class TelegramWebhookService {
 
         StringBuilder messageBuilder = new StringBuilder();
         messageBuilder.append("🧾 Заказ №").append(order.getOrderNumber()).append("\n");
-        messageBuilder.append("Бокс: ").append(orUnknown(product.getName())).append("\n");
-        messageBuilder.append("Заведение: ").append(orUnknown(store.getName())).append("\n");
+        messageBuilder.append("Бокс: ").append(CustomerReplyTemplate.esc(orUnknown(product.getName()))).append("\n");
+        messageBuilder.append("Заведение: ").append(CustomerReplyTemplate.esc(orUnknown(store.getName()))).append("\n");
         if (store.getAddress() != null && !store.getAddress().isBlank()) {
-            messageBuilder.append("Адрес: ").append(store.getAddress()).append("\n");
+            messageBuilder.append("Адрес: ").append(CustomerReplyTemplate.esc(store.getAddress())).append("\n");
         }
         messageBuilder.append("Количество: ").append(order.getItems().get(0).getQuantity()).append(" шт.").append("\n");
         messageBuilder.append("Цена за шт.: ").append(formattedUnit).append("\n");
@@ -386,7 +386,11 @@ public class TelegramWebhookService {
             messageBuilder.append("\nВремя бронирования: ").append(formattedTime);
         }
 
-        messageBuilder.append("\n\nЗаказ закреплён за ").append(reserverName).append(".  Если появятся вопросы — используйте команду /help.");
+        String pickup = CustomerReplyTemplate.pickupBlockHtml(order, false);
+        if (pickup != null) {
+            messageBuilder.append(pickup);
+        }
+        messageBuilder.append("\n\nЗаказ закреплён за ").append(CustomerReplyTemplate.esc(reserverName)).append(".  Если появятся вопросы — используйте команду /help.");
 
         telegramBotService.sendMessage(chatId, new TelegramBotService.TelegramMessagePayload(
                 messageBuilder.toString(),

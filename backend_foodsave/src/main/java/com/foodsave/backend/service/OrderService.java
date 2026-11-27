@@ -272,7 +272,7 @@ public class OrderService {
             for (OrderItem item : order.getItems()) {
                 String productName = item.getProduct() != null && item.getProduct().getName() != null
                         ? item.getProduct().getName() : "—";
-                itemsBlock.append("• ").append(productName)
+                itemsBlock.append("• ").append(CustomerReplyTemplate.esc(productName))
                         .append(" × ").append(item.getQuantity() != null ? item.getQuantity() : 1)
                         .append("\n");
             }
@@ -281,10 +281,12 @@ public class OrderService {
         // 1) Notify the customer
         User customer = order.getUser();
         if (customer != null && customer.getTelegramUserId() != null) {
-            String customerText = "<b>Заказ #" + orderNumber + " оформлен ✅</b>\n"
-                    + (storeName.isBlank() ? "" : storeName + "\n")
+            String pickup = CustomerReplyTemplate.pickupBlockHtml(order, true);
+            String customerText = "<b>Заказ #" + CustomerReplyTemplate.esc(orderNumber) + " оформлен ✅</b>\n"
+                    + (storeName.isBlank() ? "" : CustomerReplyTemplate.esc(storeName) + "\n")
                     + "\n" + itemsBlock
                     + "\nИтого: " + totalStr
+                    + (pickup == null ? "" : pickup)
                     + "\n\nМы уведомим вас, когда заказ будет готов.";
             try {
                 telegramBotService.sendMessage(
@@ -325,12 +327,12 @@ public class OrderService {
             }
             String phone = order.getContactPhone() != null ? order.getContactPhone() : "—";
 
-            String sellerText = "<b>🆕 Новый заказ #" + orderNumber + "</b>\n"
-                    + (storeName.isBlank() ? "" : storeName + "\n")
+            String sellerText = "<b>🆕 Новый заказ #" + CustomerReplyTemplate.esc(orderNumber) + "</b>\n"
+                    + (storeName.isBlank() ? "" : CustomerReplyTemplate.esc(storeName) + "\n")
                     + "\n" + itemsBlock
                     + "\nИтого: " + totalStr
-                    + (customerName.isBlank() ? "" : "\nКлиент: " + customerName)
-                    + "\nТелефон: " + phone;
+                    + (customerName.isBlank() ? "" : "\nКлиент: " + CustomerReplyTemplate.esc(customerName))
+                    + "\nТелефон: " + CustomerReplyTemplate.esc(phone);
 
             for (Long chatId : sellerChatIds) {
                 try {

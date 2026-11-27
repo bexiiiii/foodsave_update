@@ -329,10 +329,10 @@ public class MiniAppReservationService {
 
         StringBuilder messageBuilder = new StringBuilder();
         messageBuilder.append("Заказ №").append(order.getOrderNumber()).append("\n");
-        messageBuilder.append("Бокс: ").append(orUnknown(product.getName())).append("\n");
-        messageBuilder.append("Магазин: ").append(store != null ? orUnknown(store.getName()) : "не указано").append("\n");
+        messageBuilder.append("Бокс: ").append(html(orUnknown(product.getName()))).append("\n");
+        messageBuilder.append("Магазин: ").append(store != null ? html(orUnknown(store.getName())) : "не указано").append("\n");
         if (store != null && store.getAddress() != null && !store.getAddress().isBlank()) {
-            messageBuilder.append("Адрес: ").append(store.getAddress()).append("\n");
+            messageBuilder.append("Адрес: ").append(html(store.getAddress())).append("\n");
         }
         messageBuilder.append("Количество: ").append(quantity).append(" шт.\n");
         messageBuilder.append("Цена за шт.: ").append(formattedUnit).append("\n");
@@ -342,18 +342,22 @@ public class MiniAppReservationService {
                 : "Самовывоз";
         messageBuilder.append("Тип доставки: ").append(deliveryLabel).append("\n");
         if (order.getContactPhone() != null) {
-            messageBuilder.append("Контактный телефон: ").append(order.getContactPhone()).append("\n");
+            messageBuilder.append("Контактный телефон: ").append(html(order.getContactPhone())).append("\n");
         }
        
 
         if (store != null && store.getClosingHours() != null && !store.getClosingHours().isBlank()) {
-            messageBuilder.append("Заберите бокс до: ").append(store.getClosingHours()).append("\n");
+            messageBuilder.append("Заберите бокс до: ").append(html(store.getClosingHours())).append("\n");
+        }
+        String pickup = CustomerReplyTemplate.pickupBlockHtml(order, false);
+        if (pickup != null) {
+            messageBuilder.append(pickup.substring(1)).append("\n\n");
         }
 
         String formattedTime = RESERVATION_TIME_FORMAT.format(LocalDateTime.now(DEFAULT_TIME_ZONE));
         messageBuilder.append("Время бронирования: ").append(formattedTime);
 
-        String reserverName = user.getFirstName() != null ? user.getFirstName() : "вас";
+        String reserverName = user.getFirstName() != null ? html(user.getFirstName()) : "вас";
         messageBuilder.append("\n\nЗаказ закреплён за ").append(reserverName)
                 .append(".  Если появятся вопросы — используйте команду /help.");
 

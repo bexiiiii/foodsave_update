@@ -50,6 +50,29 @@ class CustomerReplyTemplateTest {
     }
 
     @Test
+    void automaticPickupBlockIsEscapedHtml() {
+        Store store = store(51.100875, 71.417329, "8 700 000 00 00");
+        store.setName("KULINAR&CA | Нурлы жол");
+        store.setPickupInstructions("вход <справа>");
+        String block = CustomerReplyTemplate.pickupBlockHtml(order(store, null, 1), true);
+        assertTrue(block.startsWith("\n\n<b>Как забрать</b>\nАдрес: Бухар жырау, 28Б\nКак найти: вход &lt;справа&gt;\n"));
+        assertTrue(block.contains("<a href=\"https://2gis.kz/astana/search/KULINAR%26CA?m=71.417329%2C51.100875%2F17\">"));
+        assertTrue(block.contains("Забрать до: 22:00"));
+        assertTrue(block.contains("Номер продавца: 8 700 000 00 00."));
+        String short_ = CustomerReplyTemplate.pickupBlockHtml(order(store, null, 1), false);
+        assertFalse(short_.contains("Адрес:"));
+        assertFalse(short_.contains("Забрать до"));
+    }
+
+    @Test
+    void noPickupBlockForCourierOrWhenNothingToAdd() {
+        Order courier = order(store(51.1, 71.4, "1"), null, 1);
+        courier.setDeliveryType(DeliveryType.COURIER);
+        assertNull(CustomerReplyTemplate.pickupBlockHtml(courier, true));
+        assertNull(CustomerReplyTemplate.pickupBlockHtml(order(store(null, null, null), null, 1), false));
+    }
+
+    @Test
     void coordinatesOutsideAstanaGiveNoLink() {
         assertNull(CustomerReplyTemplate.twoGisUrl(store(51.16, 72.43, null)));
     }

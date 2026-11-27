@@ -64,6 +64,46 @@ final class CustomerReplyTemplate {
         return String.join("\n", lines).trim();
     }
 
+    /**
+     * Extra lines for the confirmation a Telegram-linked customer gets automatically after booking
+     * (HTML, every value escaped). Null for courier orders or when there is nothing to add.
+     * withAddressAndTime: the confirmation does not show the address and pickup time yet.
+     */
+    static String pickupBlockHtml(Order order, boolean withAddressAndTime) {
+        Store store = order == null ? null : order.getStore();
+        if (store == null || order.getDeliveryType() == DeliveryType.COURIER) {
+            return null;
+        }
+        List<String> lines = new ArrayList<>();
+        if (withAddressAndTime && !trim(store.getAddress()).isEmpty()) {
+            lines.add("Адрес: " + esc(trim(store.getAddress())));
+        }
+        if (!trim(store.getPickupInstructions()).isEmpty()) {
+            lines.add("Как найти: " + esc(trim(store.getPickupInstructions())));
+        }
+        String gis = twoGisUrl(store);
+        if (gis != null) {
+            lines.add("📍 <a href=\"" + esc(gis) + "\">Открыть в 2ГИС</a>");
+        }
+        if (withAddressAndTime && !trim(store.getClosingHours()).isEmpty()) {
+            lines.add("Забрать до: " + esc(trim(store.getClosingHours())));
+        }
+        String phone = trim(store.getPhone());
+        if (!phone.isEmpty()) {
+            lines.add("Номер продавца: " + esc(phone) + ". Позвоните, когда будете подходить, и скажите, "
+                    + "что вы от FoodSave 💚");
+        }
+        if (lines.isEmpty()) {
+            return null;
+        }
+        return "\n\n<b>Как забрать</b>\n" + String.join("\n", lines);
+    }
+
+    static String esc(String value) {
+        return value == null ? "" : value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                .replace("\"", "&quot;");
+    }
+
     /** Telegram copies at most 256 characters with a copy_text button. */
     static final int COPY_LIMIT = 256;
 
