@@ -68,8 +68,10 @@ public class TelegramOrderNotificationService {
 
         Order notificationOrder = resolveNotificationOrder(order);
         String message;
+        String chatUrl;
         try {
             message = buildNewOrderMessage(notificationOrder);
+            chatUrl = CustomerReplyTemplate.chatUrl(notificationOrder.getContactPhone());
         } catch (Exception e) {
             log.error("Failed to build Telegram order notification for order id={}", order.getId(), e);
             return;
@@ -80,8 +82,8 @@ public class TelegramOrderNotificationService {
                 telegramBotService.sendManagerMessage(chatId, new TelegramBotService.TelegramMessagePayload(
                         message,
                         null,
-                        null,
-                        null
+                        chatUrl == null ? null : "💬 Написать клиенту",
+                        chatUrl
                 ));
             } catch (Exception e) {
                 log.warn("Failed to send Telegram order notification to chatId={} orderId={}",
@@ -326,6 +328,12 @@ public class TelegramOrderNotificationService {
         }
 
         text.append("Создан: ").append(formatOrderTime(order.getCreatedAt()));
+
+        String reply = CustomerReplyTemplate.build(order);
+        if (reply != null) {
+            text.append("\n\n<b>Готовый ответ клиенту</b> (нажмите на текст — скопируется):\n<pre>")
+                    .append(html(reply)).append("</pre>");
+        }
         return text.toString();
     }
 

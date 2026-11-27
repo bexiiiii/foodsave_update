@@ -1,0 +1,94 @@
+package com.foodsave.backend.service;
+
+import com.foodsave.backend.domain.enums.DeliveryType;
+import com.foodsave.backend.entity.Order;
+import com.foodsave.backend.entity.OrderItem;
+import com.foodsave.backend.entity.Product;
+import com.foodsave.backend.entity.Store;
+import com.foodsave.backend.entity.User;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class CustomerReplyTemplateTest {
+
+    @Test
+    void fullPickupReply() {
+        String text = CustomerReplyTemplate.build(order(store(51.100875, 71.417329, "87064079572"), "Айгерим", 2));
+        assertEquals("""
+                Здравствуйте, Айгерим!
+                Вы забронировали «Клубника в шоколаде» × 2 в «Pate | Бухар жырау» 💚
+
+                Адрес: Бухар жырау, 28Б
+                2ГИС: https://2gis.kz/astana/search/Pate?m=71.417329%2C51.100875%2F17
+                Забрать до: 22:00
+
+                Номер для связи с продавцом: 87064079572. Пожалуйста, позвоните, когда будете подходить, \
+                и скажите, что вы от FoodSave 💚""", text);
+    }
+
+    @Test
+    void missingDataIsLeftOutNotGuessed() {
+        Store store = store(null, null, null);
+        store.setClosingHours(null);
+        String text = CustomerReplyTemplate.build(order(store, null, 1));
+        assertTrue(text.startsWith("Здравствуйте!\nВы забронировали «Клубника в шоколаде» в «Pate | Бухар жырау»"));
+        assertFalse(text.contains("2ГИС"));
+        assertFalse(text.contains("Забрать до"));
+        assertFalse(text.contains("Номер для связи"));
+    }
+
+    @Test
+    void coordinatesOutsideAstanaGiveNoLink() {
+        assertNull(CustomerReplyTemplate.twoGisUrl(store(51.16, 72.43, null)));
+    }
+
+    @Test
+    void courierOrdersGetNoPickupReply() {
+        Order order = order(store(51.1, 71.4, null), null, 1);
+        order.setDeliveryType(DeliveryType.COURIER);
+        assertNull(CustomerReplyTemplate.build(order));
+    }
+
+    @Test
+    void chatUrlNormalisesKazakhPhones() {
+        assertEquals("https://t.me/+77074403678", CustomerReplyTemplate.chatUrl("+7 707 440 36 78"));
+        assertEquals("https://t.me/+77074403678", CustomerReplyTemplate.chatUrl("87074403678"));
+        assertEquals("https://t.me/+77074403678", CustomerReplyTemplate.chatUrl("7074403678"));
+        assertNull(CustomerReplyTemplate.chatUrl("12345"));
+        assertNull(CustomerReplyTemplate.chatUrl(null));
+        assertNull(CustomerReplyTemplate.chatUrl("+7 495 123 45 67"));   // not a Kazakhstan mobile
+    }
+
+    private static Store store(Double lat, Double lon, String phone) {
+        Store store = new Store();
+        store.setName("Pate | Бухар жырау");
+        store.setAddress("Бухар жырау, 28Б");
+        store.setClosingHours("22:00");
+        store.setLatitude(lat);
+        store.setLongitude(lon);
+        store.setPhone(phone);
+        return store;
+    }
+
+    private static Order order(Store store, String firstName, int quantity) {
+        Product product = new Product();
+        product.setName("Клубника в шоколаде");
+        OrderItem item = new OrderItem();
+        item.setProduct(product);
+        item.setQuantity(quantity);
+        Order order = new Order();
+        order.setStore(store);
+        order.setDeliveryType(DeliveryType.PICKUP);
+        order.getItems().add(item);
+        if (firstName != null) {
+            User user = new User();
+            user.setFirstName(firstName);
+            order.setUser(user);
+        }
+        return order;
+    }
+}
