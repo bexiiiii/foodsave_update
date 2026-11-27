@@ -68,10 +68,10 @@ public class TelegramOrderNotificationService {
 
         Order notificationOrder = resolveNotificationOrder(order);
         String message;
-        String chatUrl;
+        List<List<Map<String, Object>>> keyboard;
         try {
             message = buildNewOrderMessage(notificationOrder);
-            chatUrl = CustomerReplyTemplate.chatUrl(notificationOrder.getContactPhone());
+            keyboard = buildNewOrderKeyboard(notificationOrder);
         } catch (Exception e) {
             log.error("Failed to build Telegram order notification for order id={}", order.getId(), e);
             return;
@@ -79,12 +79,7 @@ public class TelegramOrderNotificationService {
 
         for (Long chatId : chatIds) {
             try {
-                telegramBotService.sendManagerMessage(chatId, new TelegramBotService.TelegramMessagePayload(
-                        message,
-                        null,
-                        chatUrl == null ? null : "💬 Написать клиенту",
-                        chatUrl
-                ));
+                telegramBotService.sendManagerMessageWithKeyboard(chatId, message, keyboard);
             } catch (Exception e) {
                 log.warn("Failed to send Telegram order notification to chatId={} orderId={}",
                         chatId, notificationOrder.getId(), e);
@@ -335,6 +330,30 @@ public class TelegramOrderNotificationService {
                     .append(html(reply)).append("</pre>");
         }
         return text.toString();
+    }
+
+    /**
+     * Row 1: open a chat with the customer by phone. Then quick replies, two per row: each button copies a
+     * ready text (Telegram copy_text), so support pastes it into that chat. Nothing is sent automatically.
+     */
+    private List<List<Map<String, Object>>> buildNewOrderKeyboard(Order order) {
+        List<List<Map<String, Object>>> rows = new java.util.ArrayList<>();
+        String chatUrl = CustomerReplyTemplate.chatUrl(order.getContactPhone());
+        if (chatUrl != null) {
+            rows.add(List.of(Map.of("text", "💬 Написать клиенту", "url", chatUrl)));
+        }
+        List<Map<String, Object>> row = new java.util.ArrayList<>();
+        for (Map.Entry<String, String> reply : CustomerReplyTemplate.quickReplies(order).entrySet()) {
+            row.add(Map.of("text", reply.getKey(), "copy_text", Map.of("text", reply.getValue())));
+            if (row.size() == 2) {
+                rows.add(row);
+                row = new java.util.ArrayList<>();
+            }
+        }
+        if (!row.isEmpty()) {
+            rows.add(row);
+        }
+        return rows;
     }
 
     private Set<Long> parseRecipientChatIds() {

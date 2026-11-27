@@ -63,6 +63,31 @@ class CustomerReplyTemplateTest {
         assertNull(CustomerReplyTemplate.chatUrl("+7 495 123 45 67"));   // not a Kazakhstan mobile
     }
 
+    @Test
+    void quickRepliesUseOrderFactsAndFitTelegramCopyLimit() {
+        java.util.Map<String, String> r = CustomerReplyTemplate.quickReplies(order(store(51.1, 71.4, null), null, 1));
+        assertEquals(java.util.List.of("📋 Нет боксов", "📋 Предоплата", "📋 Не пришёл", "📋 Отзыв"),
+                java.util.List.copyOf(r.keySet()));
+        assertTrue(r.get("📋 Не пришёл").contains("«Клубника в шоколаде» в «Pate | Бухар жырау» до 22:00"));
+        r.values().forEach(t -> assertTrue(t.length() <= CustomerReplyTemplate.COPY_LIMIT, t));
+    }
+
+    @Test
+    void longBoxListFallsBackToWordBox() {
+        Order order = order(store(51.1, 71.4, null), null, 1);
+        for (int i = 0; i < 12; i++) {
+            Product p = new Product();
+            p.setName("Очень длинное название бокса номер " + i);
+            OrderItem item = new OrderItem();
+            item.setProduct(p);
+            item.setQuantity(1);
+            order.getItems().add(item);
+        }
+        java.util.Map<String, String> r = CustomerReplyTemplate.quickReplies(order);
+        assertTrue(r.get("📋 Отзыв").startsWith("Здравствуйте! Как вам бокс в «Pate"));
+        r.values().forEach(t -> assertTrue(t.length() <= CustomerReplyTemplate.COPY_LIMIT, t));
+    }
+
     private static Store store(Double lat, Double lon, String phone) {
         Store store = new Store();
         store.setName("Pate | Бухар жырау");

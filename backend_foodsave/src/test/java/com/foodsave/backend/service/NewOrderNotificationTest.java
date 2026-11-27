@@ -16,12 +16,12 @@ import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -45,21 +45,31 @@ class NewOrderNotificationTest {
 
         service.notifyNewOrder(order);
 
-        ArgumentCaptor<TelegramBotService.TelegramMessagePayload> sent =
-                ArgumentCaptor.forClass(TelegramBotService.TelegramMessagePayload.class);
-        verify(bot).sendManagerMessage(eq(100L), sent.capture());
-        TelegramBotService.TelegramMessagePayload p = sent.getValue();
-        assertTrue(p.text().startsWith("<b>🆕 Новая бронь #TEST-1</b>"));
-        assertTrue(p.text().contains("<b>Готовый ответ клиенту</b>"));
-        assertTrue(p.text().contains("<pre>Здравствуйте, Айгерим!"));
-        assertTrue(p.text().endsWith("</pre>"));
-        assertEquals("💬 Написать клиенту", p.buttonText());
-        assertEquals("https://t.me/+77074403678", p.buttonUrl());
-        assertTrue(p.text().length() < 4096);
+        ArgumentCaptor<String> text = ArgumentCaptor.forClass(String.class);
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<List<Map<String, Object>>>> keys = ArgumentCaptor.forClass(List.class);
+        verify(bot).sendManagerMessageWithKeyboard(eq(100L), text.capture(), keys.capture());
+        String t = text.getValue();
+        assertTrue(t.startsWith("<b>🆕 Новая бронь #TEST-1</b>"));
+        assertTrue(t.contains("<pre>Здравствуйте, Айгерим!"));
+        assertTrue(t.endsWith("</pre>"));
+        assertTrue(t.length() < 4096);
+        List<List<Map<String, Object>>> rows = keys.getValue();
+        assertEquals(Map.of("text", "💬 Написать клиенту", "url", "https://t.me/+77074403678"), rows.get(0).get(0));
+        List<String> labels = rows.stream().skip(1).flatMap(List::stream).map(b -> (String) b.get("text")).toList();
+        assertEquals(List.of("📋 Нет боксов", "📋 Предоплата", "📋 Не пришёл", "📋 Отзыв"), labels);
+        for (List<Map<String, Object>> row : rows.subList(1, rows.size())) {
+            assertTrue(row.size() <= 2);
+            for (Map<String, Object> b : row) {
+                String copied = (String) ((Map<?, ?>) b.get("copy_text")).get("text");
+                assertTrue(copied.length() <= 256, copied);
+            }
+        }
 
         String out = System.getProperty("sampleOut");
         if (out != null) {          // used to send a visual sample to Telegram by hand
-            Files.writeString(Path.of(out), p.text() + "\n\u0000" + p.buttonText() + "\n\u0000" + p.buttonUrl());
+            Files.writeString(Path.of(out), t + "\n\u0000" + new com.fasterxml.jackson.databind.ObjectMapper()
+                    .writeValueAsString(rows));
         }
     }
 
@@ -72,11 +82,13 @@ class NewOrderNotificationTest {
 
         service.notifyNewOrder(order);
 
-        ArgumentCaptor<TelegramBotService.TelegramMessagePayload> sent =
-                ArgumentCaptor.forClass(TelegramBotService.TelegramMessagePayload.class);
-        verify(bot).sendManagerMessage(eq(100L), sent.capture());
-        assertTrue(!sent.getValue().text().contains("Готовый ответ"));
-        assertNull(sent.getValue().buttonUrl());
+        ArgumentCaptor<String> text = ArgumentCaptor.forClass(String.class);
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<List<Map<String, Object>>>> keys = ArgumentCaptor.forClass(List.class);
+        verify(bot).sendManagerMessageWithKeyboard(eq(100L), text.capture(), keys.capture());
+        assertTrue(!text.getValue().contains("Готовый ответ"));
+        List<String> labels = keys.getValue().stream().flatMap(List::stream).map(b -> (String) b.get("text")).toList();
+        assertEquals(List.of("📋 Нет боксов", "📋 Курьер", "📋 Отзыв"), labels);    // no chat button: bad phone
     }
 
     static Order sampleOrder(DeliveryType type, String phone) {

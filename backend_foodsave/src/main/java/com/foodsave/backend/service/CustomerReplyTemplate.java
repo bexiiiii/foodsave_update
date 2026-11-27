@@ -9,8 +9,10 @@ import com.foodsave.backend.entity.User;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * The message support sends a customer after a pickup booking, filled only from the order and
@@ -57,6 +59,56 @@ final class CustomerReplyTemplate {
                     + "подходить, и скажите, что вы от FoodSave 💚");
         }
         return String.join("\n", lines).trim();
+    }
+
+    /** Telegram copies at most 256 characters with a copy_text button. */
+    static final int COPY_LIMIT = 256;
+
+    /**
+     * Short answers support sends most often, by button label. Tapping the button copies the text;
+     * nothing is sent by itself. Texts longer than Telegram allows fall back to "бокс" instead of the
+     * box names, and are dropped if still too long.
+     */
+    static Map<String, String> quickReplies(Order order) {
+        Map<String, String> out = new LinkedHashMap<>();
+        if (order == null) {
+            return out;
+        }
+        Store store = order.getStore();
+        String storeName = store == null ? "" : trim(store.getName());
+        String at = storeName.isEmpty() ? "" : " в «" + storeName + "»";
+        String close = store == null ? "" : trim(store.getClosingHours());
+        boolean courier = order.getDeliveryType() == DeliveryType.COURIER;
+        String items = items(order);
+
+        put(out, "📋 Нет боксов", items, box -> "Здравствуйте! К сожалению, " + box + at
+                + " уже разобрали до вас 😔 Приносим извинения. Загляните в приложение FoodSave — новые боксы "
+                + "появляются каждый день 💚");
+        if (courier) {
+            put(out, "📋 Курьер", items, box -> "Здравствуйте! Вы выбрали доставку курьером. Своих курьеров у нас нет 😔 "
+                    + "Можем выставить онлайн-счёт, а курьера вы закажете в Яндексе. Вас такое устроит?");
+        } else {
+            put(out, "📋 Предоплата", items, box -> "Здравствуйте! Чтобы подтвердить бронь" + at
+                    + ", нужна предоплата. Подскажите, пожалуйста, номер для счёта в Kaspi — после оплаты спокойно "
+                    + "забирайте 💚");
+            put(out, "📋 Не пришёл", items, box -> "Здравствуйте! Вы бронировали " + box + at
+                    + (close.isEmpty() ? "" : " до " + close) + ", но не забрали 😔 Бокс откладывают специально для вас. "
+                    + "Если планы меняются, предупредите, пожалуйста, заранее 💚");
+        }
+        put(out, "📋 Отзыв", items, box -> "Здравствуйте! Как вам " + box + at
+                + "? Нам очень важно ваше мнение — поделитесь, пожалуйста, парой слов 🙏");
+        return out;
+    }
+
+    private static void put(Map<String, String> out, String label, String items,
+                            java.util.function.Function<String, String> text) {
+        String full = text.apply(items.isEmpty() ? "бокс" : items);
+        if (full.length() > COPY_LIMIT) {
+            full = text.apply("бокс");
+        }
+        if (full.length() <= COPY_LIMIT) {
+            out.put(label, full);
+        }
     }
 
     /** https://t.me/+77071234567 for a Kazakhstan mobile number, otherwise null (no button). */
