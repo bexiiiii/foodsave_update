@@ -272,6 +272,7 @@ export interface StoreDTO {
     coverImage: string | null;
     openingHours: string;
     closingHours: string;
+    pickupInstructions?: string | null;
     latitude: number | null;
     longitude: number | null;
     category: string;
@@ -458,6 +459,7 @@ export interface StoreCreateRequest {
     logo?: string;
     openingHours?: string;
     closingHours?: string;
+    pickupInstructions?: string;
     latitude?: number | null;
     longitude?: number | null;
     category?: string;
@@ -478,6 +480,7 @@ export interface StoreUpdateRequest {
     logo?: string;
     openingHours?: string;
     closingHours?: string;
+    pickupInstructions?: string;
     latitude?: number | null;
     longitude?: number | null;
     category?: string;

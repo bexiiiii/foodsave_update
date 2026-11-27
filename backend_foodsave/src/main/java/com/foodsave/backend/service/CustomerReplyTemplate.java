@@ -45,6 +45,9 @@ final class CustomerReplyTemplate {
         if (!trim(store.getAddress()).isEmpty()) {
             lines.add("Адрес: " + trim(store.getAddress()));
         }
+        if (!trim(store.getPickupInstructions()).isEmpty()) {
+            lines.add("Как найти: " + trim(store.getPickupInstructions()));
+        }
         String gis = twoGisUrl(store);
         if (gis != null) {
             lines.add("2ГИС: " + gis);

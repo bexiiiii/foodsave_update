@@ -42,6 +42,14 @@ class CustomerReplyTemplateTest {
     }
 
     @Test
+    void howToFindGoesRightAfterAddress() {
+        Store store = store(null, null, null);
+        store.setPickupInstructions("  5 подъезд, домофон #4230  ");
+        String text = CustomerReplyTemplate.build(order(store, null, 1));
+        assertTrue(text.contains("Адрес: Бухар жырау, 28Б\nКак найти: 5 подъезд, домофон #4230\n"));
+    }
+
+    @Test
     void coordinatesOutsideAstanaGiveNoLink() {
         assertNull(CustomerReplyTemplate.twoGisUrl(store(51.16, 72.43, null)));
     }

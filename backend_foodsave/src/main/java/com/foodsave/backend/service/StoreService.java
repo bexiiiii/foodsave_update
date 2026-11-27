@@ -100,6 +100,7 @@ public class StoreService {
         store.setLogo(storeDTO.getLogo());
         store.setOpeningHours(storeDTO.getOpeningHours());
         store.setClosingHours(storeDTO.getClosingHours());
+        applyPickupInstructions(store, storeDTO);
         store.setLatitude(storeDTO.getLatitude());
         store.setLongitude(storeDTO.getLongitude());
         store.setCategory(storeDTO.getCategory());
@@ -189,6 +190,7 @@ public class StoreService {
         store.setLogo(storeDTO.getLogo());
         store.setOpeningHours(storeDTO.getOpeningHours());
         store.setClosingHours(storeDTO.getClosingHours());
+        applyPickupInstructions(store, storeDTO);
         store.setLatitude(storeDTO.getLatitude());
         store.setLongitude(storeDTO.getLongitude());
         store.setCategory(storeDTO.getCategory());
@@ -322,6 +324,15 @@ public class StoreService {
         throw new ResourceNotFoundException("Current user is not a manager or no managed store found");
     }
 
+    /** Older clients do not send the field: null keeps what is saved, an empty string clears it. */
+    private static void applyPickupInstructions(Store store, StoreDTO dto) {
+        if (dto.getPickupInstructions() == null) {
+            return;
+        }
+        String value = dto.getPickupInstructions().trim();
+        store.setPickupInstructions(value.isEmpty() ? null : value);
+    }
+
     private void updateStoreFromDTO(Store store, StoreDTO dto) {
         store.setName(dto.getName());
         store.setDescription(dto.getDescription());
@@ -332,6 +343,7 @@ public class StoreService {
         store.setCoverImage(dto.getCoverImage());
         store.setOpeningHours(dto.getOpeningHours());
         store.setClosingHours(dto.getClosingHours());
+        applyPickupInstructions(store, dto);
         store.setLatitude(dto.getLatitude());
         store.setLongitude(dto.getLongitude());
         store.setCategory(dto.getCategory());

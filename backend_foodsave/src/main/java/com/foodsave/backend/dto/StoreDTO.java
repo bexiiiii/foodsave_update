@@ -38,6 +38,10 @@ public class StoreDTO {
     private String coverImage;
     private String openingHours;
     private String closingHours;
+
+    @Size(max = 500, message = "Pickup instructions cannot exceed 500 characters")
+    private String pickupInstructions;
+
     private Double latitude;
     private Double longitude;
     
@@ -68,6 +72,7 @@ public class StoreDTO {
         dto.setCoverImage(store.getCoverImage());
         dto.setOpeningHours(store.getOpeningHours());
         dto.setClosingHours(store.getClosingHours());
+        dto.setPickupInstructions(store.getPickupInstructions());
         dto.setLatitude(store.getLatitude());
         dto.setLongitude(store.getLongitude());
         dto.setCategory(store.getCategory());

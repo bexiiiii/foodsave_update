@@ -156,6 +156,13 @@ export default function StoreDetailPage() {
                     {store.openingHours} - {store.closingHours}
                   </span>
                 </div>
+
+                {store.pickupInstructions && (
+                  <div className="flex items-start gap-3">
+                    <span className="text-sm text-gray-500">Как найти:</span>
+                    <span className="text-sm whitespace-pre-line">{store.pickupInstructions}</span>
+                  </div>
+                )}
                 
                 <div className="flex items-center gap-3">
                   <TagIcon className="h-4 w-4 text-gray-400" />

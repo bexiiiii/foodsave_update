@@ -54,6 +54,10 @@ public class Store {
     @Column(name = "closing_hours")
     private String closingHours;
 
+    /** "Как найти": подъезд, этаж, квартира, домофон, вывеска. Goes into the customer's pickup message. */
+    @Column(name = "pickup_instructions", length = 500)
+    private String pickupInstructions;
+
     @Column
     private Double latitude;
 

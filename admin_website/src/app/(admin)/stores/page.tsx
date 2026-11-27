@@ -43,6 +43,7 @@ interface StoreFormData {
     status: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED' | 'PENDING';
     openingHours: string;
     closingHours: string;
+    pickupInstructions: string;
     latitude: string;
     longitude: string;
     category: string;
@@ -85,6 +86,7 @@ export default function StoresPage() {
         logo: '',
         openingHours: '',
         closingHours: '',
+        pickupInstructions: '',
         latitude: '',
         longitude: '',
         category: '',
@@ -256,6 +258,7 @@ export default function StoresPage() {
             status: store.status,
             openingHours: store.openingHours || '09:00',
             closingHours: store.closingHours || '18:00',
+            pickupInstructions: store.pickupInstructions || '',
             latitude: store.latitude != null ? String(store.latitude) : '',
             longitude: store.longitude != null ? String(store.longitude) : '',
             category: store.category || '',
@@ -488,6 +491,7 @@ export default function StoresPage() {
             status: 'ACTIVE',
             openingHours: '09:00',
             closingHours: '18:00',
+            pickupInstructions: '',
             latitude: '',
             longitude: '',
             category: '',
@@ -558,6 +562,7 @@ export default function StoresPage() {
                             status: 'ACTIVE',
                             openingHours: '09:00',
                             closingHours: '18:00',
+                            pickupInstructions: '',
                             latitude: '',
                             longitude: '',
                             category: '',
@@ -915,6 +920,22 @@ export default function StoresPage() {
                                     <p className="mt-1 text-sm text-red-500">{getFieldError('closingHours')}</p>
                                 )}
                             </div>
+                        </div>
+
+                        <div>
+                            <Label htmlFor="pickupInstructions">Как найти (для клиента)</Label>
+                            <Textarea
+                                id="pickupInstructions"
+                                name="pickupInstructions"
+                                rows={2}
+                                maxLength={500}
+                                placeholder="Например: 5 подъезд, 4 этаж, кв. 15, домофон #4230. Кондитер вынесет сама"
+                                value={formData.pickupInstructions}
+                                onChange={handleChange}
+                            />
+                            <p className="mt-1 text-xs text-gray-500">
+                                Попадёт в сообщение клиенту после брони, сразу после адреса.
+                            </p>
                         </div>
 
                         {/* Category and Status */}
