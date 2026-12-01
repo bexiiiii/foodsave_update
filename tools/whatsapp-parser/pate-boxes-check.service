@@ -1,15 +1,26 @@
 [Unit]
-Description=Pate Box Parser HTTP UI
+Description=FoodSave WhatsApp parser
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
 WorkingDirectory=/opt/pate-boxes-check
-ExecStart=/usr/bin/python3 /opt/pate-boxes-check/server.py --host 0.0.0.0 --port 8000
+ExecStart=/usr/bin/python3 /opt/pate-boxes-check/server.py --host 127.0.0.1 --port 8000
 Restart=always
 RestartSec=3
-User=root
+User=foodsave-parser
+Group=foodsave-parser
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+# Config writes use an atomic temporary file in this directory. Source files
+# remain root-owned and the unprivileged service cannot modify them.
+ReadWritePaths=/opt/pate-boxes-check
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PARSER_CONFIG_PATH=/opt/pate-boxes-check/data/config.json
 
 [Install]
 WantedBy=multi-user.target

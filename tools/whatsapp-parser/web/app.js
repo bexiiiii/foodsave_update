@@ -169,7 +169,8 @@ function imageCell(item) {
 }
 
 function reasonCell(item) {
-  const reasons = item.reviewReasons || [];
+  const reasons = [...(item.reviewReasons || [])];
+  if (item.photoNeedsReview && item.photoReviewReason) reasons.push(item.photoReviewReason);
   if (!reasons.length) return `<span class="muted">без замечаний</span>`;
   return `
     <div class="reason-list">
@@ -277,6 +278,8 @@ function saveEditor(confirmReady = false) {
     discountPercentage,
     stockQuantity: numberValue(els.editQuantity, 1),
     images,
+    photoNeedsReview: !images.length,
+    photoReviewReason: images.length ? "" : "Нет однозначного фото товара; выберите вручную",
     description: els.editDescription.value.trim(),
     needsReview: !ready,
     reviewReasons,

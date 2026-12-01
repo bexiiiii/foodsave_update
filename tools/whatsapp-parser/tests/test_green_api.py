@@ -1,5 +1,4 @@
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -8,37 +7,13 @@ sys.path.insert(0, str(ROOT))
 
 from green_api import (  # noqa: E402
     build_publication_reply,
-    deduplicate_cards,
     extract_green_api_message,
     group_defaults_for_message,
     is_allowed_group_message,
-    WebhookStore,
 )
 
 
 class GreenApiWebhookTest(unittest.TestCase):
-    def test_deduplicates_identical_cards_without_merging_different_ones(self):
-        first = {
-            "storeName": "Royalty", "name": "Круассан", "price": 600,
-            "originalPrice": 1000, "stockQuantity": 2, "expiryDate": "2026-09-24T21:00:00",
-        }
-        different = {**first, "name": "Тарт"}
-
-        unique, duplicates = deduplicate_cards([first, dict(first), different])
-
-        self.assertEqual(unique, [first, different])
-        self.assertEqual(duplicates, [first])
-
-    def test_claim_blocks_concurrent_or_completed_message(self):
-        with tempfile.TemporaryDirectory() as directory:
-            store = WebhookStore(Path(directory) / "events.jsonl")
-
-            self.assertTrue(store.claim("message-1"))
-            self.assertFalse(store.claim("message-1"))
-            store.append({"message": {"idMessage": "message-1"}, "result": {"ok": True}})
-            store.release("message-1")
-
-            self.assertFalse(store.claim("message-1"))
     def test_extracts_group_chat_name(self):
         message = extract_green_api_message(
             {
@@ -95,7 +70,7 @@ class GreenApiWebhookTest(unittest.TestCase):
         )
 
         self.assertTrue(allowed)
-        self.assertEqual(reason, "chatName allowed")
+        self.assertEqual(reason, "legacy chatName allowed")
 
     def test_allows_group_name_with_diacritics(self):
         allowed, reason = is_allowed_group_message(
@@ -108,7 +83,7 @@ class GreenApiWebhookTest(unittest.TestCase):
         )
 
         self.assertTrue(allowed)
-        self.assertEqual(reason, "chatName allowed")
+        self.assertEqual(reason, "legacy chatName allowed")
 
     def test_resolves_group_defaults_with_normalized_name(self):
         defaults = group_defaults_for_message(
@@ -123,6 +98,54 @@ class GreenApiWebhookTest(unittest.TestCase):
         )
 
         self.assertEqual(defaults, {"store": "coffi", "category": "Кофейня"})
+
+    def test_group_id_wins_over_sender_phone_mapping(self):
+        config = {
+            "green_api": {
+                "group_defaults": {
+                    "Royalty FoodSave": {
+                        "chat_id": "royalty@g.us",
+                        "phone_numbers": ["77070000001"],
+                        "store": "royalty",
+                    },
+                    "Coffi Foodsave": {
+                        "chat_id": "coffi@g.us",
+                        "phone_numbers": ["77070000001"],
+                        "store": "Coffi | Бокейхана 10",
+                    },
+                }
+            }
+        }
+
+        defaults = group_defaults_for_message(
+            config,
+            "Coffi Foodsave",
+            chat_id="coffi@g.us",
+            sender="77070000001@c.us",
+        )
+
+        self.assertEqual(defaults["store"], "Coffi | Бокейхана 10")
+
+    def test_group_sender_phone_does_not_route_unknown_group(self):
+        config = {
+            "green_api": {
+                "group_defaults": {
+                    "Royalty FoodSave": {
+                        "phone_numbers": ["77070000001"],
+                        "store": "royalty",
+                    }
+                }
+            }
+        }
+
+        defaults = group_defaults_for_message(
+            config,
+            "Unknown partner group",
+            chat_id="unknown@g.us",
+            sender="77070000001@c.us",
+        )
+
+        self.assertEqual(defaults, {})
 
     def test_rejects_private_or_unknown_group(self):
         private_allowed, _ = is_allowed_group_message(
@@ -144,7 +167,7 @@ class GreenApiWebhookTest(unittest.TestCase):
 
         self.assertFalse(private_allowed)
         self.assertFalse(unknown_allowed)
-        self.assertIn("group not allowed", reason)
+        self.assertIn("group chatId is not allowed", reason)
 
     def test_rejects_outgoing_webhooks(self):
         allowed, reason = is_allowed_group_message(

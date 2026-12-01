@@ -14,6 +14,8 @@ catalog.json — мастер-каталог (пример: catalog_paste.json),
 строим из PDF/реального меню и потом только дополняем.
 """
 import re
+from pate_branches import location_words, pate_branch, photo_matches_branch
+from price_safety import safe_item_parser, safe_card_parser
 import json
 import sys
 import datetime
@@ -21,10 +23,13 @@ import unicodedata
 from difflib import SequenceMatcher
 from pathlib import Path
 
+from photo_library import royalty_branch_key, photo_venue_for_store, LEGACY_IMAGE_PATHS, is_legacy_general, select_legacy_named_image, select_general_image, name_key, photo_review_fields, read_manifest, safe_image, select_product_image
+
 CATEGORY_NAME = "Кондитерские изделия"
 DEFAULT_EXPIRY_DAYS = 1   # по умолчанию +1 день, можно передать др. число в build_card
 STATUS = "AVAILABLE"
 DEFAULT_DISCOUNT_PCT = 40  # стандартная скидка Pâté на акционные позиции
+PARTNER_DEFAULT_DISCOUNTS = {"coffi": 60, "royalty": 50, "tortikipirogi": 20}
 
 # точка -> storeId. Заполнить, когда узнаешь точные id (ты сказал, их 5).
 STORE_IDS = {
@@ -66,10 +71,31 @@ STORE_WORDS = {
 IMAGES_DIR = Path(__file__).resolve().parent / "images"
 IGNORED_MESSAGE_LINES = {
     "добрый вечер", "доброе утро", "добрый день", "все газуем", "газуем",
+    "сегодняшнее", "сегодняшние", "на сегодня",
 }
-PARTNER_CATEGORY = {"royalty": "Кофейня", "coffi": "Кофейня"}
+PARTNER_CATEGORY = {
+    "royalty": "Кофейня",
+    "coffi": "Кофейня",
+    "tortikipirogi": "Кондитерские изделия",
+    "social_hub": "Кофейня",
+    "kahve": "Кофейня",
+    "summer": "Кофейня",
+    "afs10": "Кофейня",
+}
+MANUAL_REVIEW_PARTNERS = set()
+# The master catalog only describes Pâté products; fuzzy-matching other partners against it
+# produced false "ambiguous match"/"not in catalog" reviews and blocked every card.
+NON_CATALOG_PARTNERS = set(PARTNER_CATEGORY) - {"coffi", "royalty"}
+# Partner status updates repeat already published items and must not create products again.
+STATUS_MESSAGE_RE = re.compile(
+    r"^\s*(?:забрал|брон|продан|продали|купил|выкупил|заберет|заберёт|раскуплен|распродал)",
+    re.IGNORECASE,
+)
 
-QTY_RE = re.compile(r"\b(?P<qty>\d+)\s*(?P<unit>шт|ш|пор|уп)\b", re.IGNORECASE)
+QTY_RE = re.compile(
+    r"\b(?P<qty>\d+)\s*(?P<unit>шт(?:ука|уки|ук)?|ш|пор(?:ция|ции|ций)?|уп(?:аковка|аковки|аковок)?)\b",
+    re.IGNORECASE,
+)
 PRICE_UNIT_RE = re.compile(r"(?<=\d)\s*(?:тенге|тг|т|₸)\b", re.IGNORECASE)
 
 NAME_REPLACEMENTS = [
@@ -94,6 +120,12 @@ def normalize(s: str) -> str:
     s = re.sub(r"[^\w\s]", " ", s, flags=re.UNICODE)
     s = re.sub(r"\s+", " ", s).strip()
     return s
+
+
+def display_name(value: str) -> str:
+    """Keep product names readable even when WhatsApp messages are all lowercase."""
+    value = re.sub(r"\s+", " ", (value or "").strip())
+    return value[:1].upper() + value[1:] if value else value
 
 
 def tokenset(s: str):
@@ -124,13 +156,19 @@ def item_has_size(item, desired_size=None):
     return bool(labels & candidates)
 
 
-def best_match(name_raw, catalog, threshold=0.62, original_price=None, desired_size=None):
+def best_match(name_raw, catalog, threshold=0.62, original_price=None, desired_size=None, store=None):
     """catalog: список словарей {canonical, aliases:[...], sizes:{...}}"""
     prepared_name = apply_name_replacements(name_raw)
     raw_tokens = tokenset(prepared_name)
     best, best_score = None, 0.0
     ranked = []
+    venue = partner_key(store) if store else None
     for item in catalog:
+        item_venues = set(item.get("venues", []))
+        if item_venues and venue not in item_venues:
+            continue
+        if venue not in {None, "pate", "royalty", "coffi"} and not item_venues:
+            continue
         item_best_score = 0.0
         candidates = [item["canonical"]] + item.get("aliases", [])
         for c in candidates:
@@ -162,7 +200,7 @@ def best_match(name_raw, catalog, threshold=0.62, original_price=None, desired_s
     return None, best_score, ranked[:5]
 
 
-def preprocess_line(line: str) -> str:
+def preprocess_line(line: str, partner=None) -> str:
     """Нормализация строки перед парсингом:
     - убираем разделитель тысяч: 11.000 -> 11000, 12.000 -> 12000
     - убираем поясняющие скобки: (одна порция) -> ""
@@ -196,7 +234,9 @@ def preprocess_line(line: str) -> str:
     line = re.sub(r"(?<=\s)-(?=\d)", "", line)
     # убираем нумерацию в начале строки (1., 14., etc.) + возможный невидимый символ ⁠ (U+2060)
     line = re.sub(r"^\d+\.\s*", "", line.strip())
-    line = apply_name_replacements(line)
+    # Replacements normalize Pâté spellings to catalog names; other partners keep their titles.
+    if partner not in NON_CATALOG_PARTNERS:
+        line = apply_name_replacements(line)
     line = re.sub(r"\s+", " ", line).strip()
     return line
 
@@ -216,7 +256,8 @@ def strip_annotation_tail(line: str) -> str:
     if not tail:
         return line[:marker.start()].strip()
 
-    if not re.search(r"\b\d+\b", tail) and (
+    # "1112тг вместо 1390тг" has no word boundary after the digits, so look for any digit.
+    if not re.search(r"\d", tail) and (
         "вместо" in tail or "скидк" in tail or "неоднознач" in tail or "провер" in tail or "нет" in tail
     ):
         return line[:marker.start()].strip()
@@ -244,7 +285,12 @@ def parse_store_header(line: str):
     without_discount = re.sub(r"[:()]", " ", without_discount)
     normalized = normalize(without_discount)
     tokens = set(normalized.split())
-    if tokens & STORE_WORDS:
+    photo_labels = {normalize(v.get("label", "")) for k, v in read_manifest(IMAGES_DIR).get("venues", {}).items() if k != "unassigned"}
+    if pate_branch(without_discount):
+        return location_words(without_discount), discount
+    # Brand names also occur in products, e.g. "Чизкейк Пате 1шт".
+    pate_header = re.fullmatch(r"пате(?: [а-яa-z]+)*(?: \d{1,3}[а-яa-z]?)?", normalized)
+    if tokens & (STORE_WORDS - {"пате", "толе", "би", "туран"}) or pate_header or normalized in photo_labels or normalized == "libre":
         return normalized, discount
     if discount is not None and normalized and not re.search(r"\d", normalized):
         return normalized, discount
@@ -281,6 +327,8 @@ def parse_lines(raw_text: str, default_store=None):
 
         header = parse_store_header(line)
         if header:
+            if not current_lines and header == (current_store, current_discount) and current_store in seen_store_headers:
+                continue
             flush()
             current_store, current_discount = header
             current_lines = []
@@ -315,7 +363,15 @@ def extract_quantity(text: str):
     def repl(match):
         nonlocal qty, unit
         qty = int(match.group("qty"))
-        unit = "пор" if match.group("unit").startswith("пор") else match.group("unit")
+        raw_unit = match.group("unit").lower()
+        if raw_unit.startswith("пор"):
+            unit = "пор"
+        elif raw_unit.startswith("шт") or raw_unit == "ш":
+            unit = "шт"
+        elif raw_unit.startswith("уп"):
+            unit = "уп"
+        else:
+            unit = raw_unit
         return " "
 
     cleaned = QTY_RE.sub(repl, text)
@@ -364,18 +420,43 @@ def parse_slash_variants(raw: str):
     ]
 
 
-def parse_item_line(line: str, header_discount=None):
-    raw = preprocess_line(line).rstrip(".")
+@safe_item_parser
+def parse_item_line(line: str, header_discount=None, default_discount=DEFAULT_DISCOUNT_PCT, partner=None, store=None):
+    raw = preprocess_line(line, partner=partner).rstrip(".")
+    percent_price = re.match(
+        r"^(?P<name>.+?)\s+(?P<orig>\d+)\s*-?\s*(?P<pct>\d{1,2})\s*%\s*=\s*(?P<price>\d[\d\s\u00a0]*)$",
+        raw or "",
+    )
+    if percent_price:
+        digits = lambda value: int(re.sub(r"\D", "", value))
+        return [{
+            "name": percent_price.group("name").strip(" -—"),
+            "price": digits(percent_price.group("price")),
+            "originalPrice": digits(percent_price.group("orig")),
+            "qty": default_quantity_for_partner(store, digits(percent_price.group("price"))),
+            "qtyUnit": None,
+            "size": None,
+            "assumedDiscount": False,
+            "assumedFromCatalog": False,
+            "reviewReasons": [],
+        }]
     if not raw or "%" in raw:
+        return []
+
+    # Conversational messages such as "Бокс поменялся" must not be turned into
+    # a failed product or trigger an unnecessary WhatsApp reply.
+    if "бокс" in normalize(raw) and not re.search(r"(?:₸|тг|тенге|вместо)", raw, re.IGNORECASE):
         return []
 
     quantity_price = re.match(r"^(?P<name>.+?)\s+(?P<qty>\d{1,2})/(?P<price>\d{2,})$", raw)
     if quantity_price:
-        price = int(quantity_price.group("price"))
+        source_price = int(quantity_price.group("price"))
+        is_coffi = partner == "coffi"
+        price = round(source_price * (1 - default_discount / 100)) if is_coffi else source_price
         return [{
             "name": quantity_price.group("name").strip(),
             "price": price,
-            "originalPrice": round(price / (1 - DEFAULT_DISCOUNT_PCT / 100)),
+            "originalPrice": source_price if is_coffi else round(price / (1 - default_discount / 100)),
             "qty": int(quantity_price.group("qty")),
             "qtyUnit": "шт",
             "size": None,
@@ -401,6 +482,14 @@ def parse_item_line(line: str, header_discount=None):
 
         before, qty_before, unit_before = extract_quantity(before)
         after_tail, qty_after, unit_after = extract_quantity(after_tail)
+        # Pâté also sends quantities as a trailing dash suffix:
+        # "660 вместо 1100 - 7". Preprocessing removes the dash, leaving
+        # a single number immediately after the original price.
+        if qty_after is None:
+            dash_quantity = re.fullmatch(r"\s*(\d{1,2})\s*", after_tail)
+            if dash_quantity:
+                qty_after = int(dash_quantity.group(1))
+                after_tail = ""
         qty = qty_after or qty_before or 1
         qty_unit = unit_after or unit_before
 
@@ -443,18 +532,21 @@ def parse_item_line(line: str, header_discount=None):
                 "assumedFromCatalog": True,
                 "reviewReasons": [],
             }]
+        if value < 100:
+            # Chat replies like "1 человек заберет?" end with a small number, not a price.
+            return []
         price = value
-        orig = round(price / (1 - DEFAULT_DISCOUNT_PCT / 100))
+        orig = round(price / (1 - default_discount / 100))
         return [{
             "name": name_without_number,
             "price": price,
             "originalPrice": orig,
-            "qty": qty or 1,
+            "qty": qty or default_quantity_for_partner(store, price),
             "qtyUnit": qty_unit,
             "size": extract_size(name_without_number),
             "assumedDiscount": True,
             "assumedFromCatalog": False,
-            "reviewReasons": ["нет 'вместо', скидка посчитана по умолчанию"],
+            "reviewReasons": [] if partner_key(store) in PARTNER_DEFAULT_DISCOUNTS else ["нет 'вместо', скидка посчитана по умолчанию"],
         }]
 
     if header_discount is None:
@@ -524,16 +616,79 @@ def partner_key(store):
         )
     ):
         return "royalty"
+    if "тортикипироги" in value or "tortikipirogi" in value or "тортики пироги" in value:
+        return "tortikipirogi"
+    if "social hub" in value or "соц хаб" in value:
+        return "social_hub"
+    if "kahve" in value or "кахве" in value:
+        return "kahve"
+    if "summer" in value or "саммер" in value:
+        return "summer"
+    if "afs10" in value or "афс 10" in value or "асфендияров" in value or "global coffee" in value:
+        return "afs10"
+    # Root catalog images belong only to positively identified Pâté stores.
+    # Unknown stores also resolve to None and must never gain this exception.
+    pate_branch = re.sub(r"^(?:пате|pate|pâté)\s+|\s+(?:пате|pate|pâté)$", "", value)
+    if value in STORE_IDS or value in {"пате", "pate", "pâté"} or pate_branch in STORE_IDS:
+        return "pate"
+    if value == "libre":
+        return "libre"
+    for key, venue in read_manifest(IMAGES_DIR).get("venues", {}).items():
+        if key != "unassigned" and value == normalize(venue.get("label", "")):
+            return key
+
     return None
 
 
-def find_partner_image(name, store, prefer_store=False):
+def partner_default_discount(store, raw_text=""):
     partner = partner_key(store)
+    if partner == "coffi" and "сегодняшн" in normalize(raw_text):
+        return 50
+    return PARTNER_DEFAULT_DISCOUNTS.get(partner, DEFAULT_DISCOUNT_PCT)
+
+
+def default_quantity_for_partner(store, price):
+    """Quantities explicitly supplied by a partner always take precedence."""
+    if partner_key(store) != "tortikipirogi":
+        return 1
+    if price > 5000:
+        return 1
+    if price >= 2000:
+        return 3
+    return 5
+
+
+def _legacy_partner_key(store):
+    value = normalize(store or "")
+    if "coffi" in value or "бокейхан" in value:
+        return "coffi"
+    if "royalty" in value or any(
+        token in value for token in (
+            "республика", "жаннур", "абая", "сембинов", "аружан", "сыганак", "жиенкулов"
+        )
+    ):
+        return "royalty"
+    if "тортикипироги" in value or "tortikipirogi" in value or "тортики пироги" in value:
+        return "tortikipirogi"
+    if "social hub" in value or "соц хаб" in value:
+        return "social_hub"
+    if "kahve" in value or "кахве" in value:
+        return "kahve"
+    if "summer" in value or "саммер" in value:
+        return "summer"
+    if "afs10" in value or "афс 10" in value or "асфендияров" in value or "global coffee" in value:
+        return "afs10"
+    return None
+
+
+def _find_legacy_partner_image(name, store, prefer_store=False):
+    partner = _legacy_partner_key(store)
     image_dir = IMAGES_DIR / partner if partner else None
     if not image_dir or not image_dir.exists():
         return None
 
-    files = [path for path in image_dir.rglob("*") if path.is_file()]
+    files = [path for path in image_dir.rglob("*")
+             if path.is_file() and path.relative_to(IMAGES_DIR).as_posix() in LEGACY_IMAGE_PATHS]
     if not files:
         return None
 
@@ -556,6 +711,11 @@ def find_partner_image(name, store, prefer_store=False):
     if best_path and best_score >= 0.52:
         return str(best_path.relative_to(IMAGES_DIR))
 
+    if partner in {"tortikipirogi", "afs10"}:
+        # Partner media is a small common image pool. Pick predictably by item name
+        # so the same card does not change its image every time it is processed.
+        return str(files[sum(map(ord, normalize(name or store or ""))) % len(files)].relative_to(IMAGES_DIR))
+
     fallback_words = ("витрина", "республика") if partner == "royalty" else ("витрина", "кофи")
     fallback = next(
         (path for path in files if any(word in normalize(path.stem) for word in fallback_words)),
@@ -564,8 +724,45 @@ def find_partner_image(name, store, prefer_store=False):
     return str(fallback.relative_to(IMAGES_DIR)) if fallback else None
 
 
-def build_bundle_card(store, number, title, components, total, category_name=None, expiry_days=DEFAULT_EXPIRY_DAYS):
-    original_price = round(total / (1 - DEFAULT_DISCOUNT_PCT / 100))
+
+def find_partner_image(name, store, prefer_store=False):
+    partner = photo_venue_for_store(store, partner_key(store))
+    named = select_product_image(apply_name_replacements(name), partner, IMAGES_DIR)
+    if named:
+        return named
+    named = select_legacy_named_image(name, _legacy_partner_key(store), IMAGES_DIR)
+    if named:
+        return named
+    # Prefer the exact branch before a venue-wide general photograph.
+    approved = select_general_image(partner, IMAGES_DIR, store=store, store_specific=True)
+    if approved:
+        return approved
+    if partner == "royalty":
+        branches = {"zhannur": "жаннур", "respublika": "республика", "aruzhan": "аружан",
+                    "sembinova": "сембинова", "zhienkulova": "шары жиенкулова"}
+        filename = branches.get(royalty_branch_key(store))
+        path = f"royalty/{filename}.jpg" if filename else None
+        if path and safe_image(IMAGES_DIR, path, "royalty"):
+            return path
+    royalty = partner == "royalty"
+    brand_only = normalize(store or "") in {"royalty", "royalty coffee", "роялти"}
+    if royalty and not brand_only:
+        return None
+    approved = select_general_image(partner, IMAGES_DIR, store=store, store_specific=False)
+    if approved:
+        return approved
+    if royalty:
+        return None
+    for branch_specific in (True, False):
+        legacy = _find_legacy_partner_image(name, store, prefer_store=branch_specific)
+        if legacy and is_legacy_general(legacy):
+            return legacy
+    return None
+
+
+def build_bundle_card(store, number, title, components, total, category_name=None, expiry_days=DEFAULT_EXPIRY_DAYS, discount_pct=None):
+    discount_pct = discount_pct if discount_pct is not None else partner_default_discount(store)
+    original_price = round(total / (1 - discount_pct / 100))
     expiry = (datetime.date.today() + datetime.timedelta(days=expiry_days)).isoformat() + "T21:00:00"
     image = find_partner_image(title, store, prefer_store=True)
     clean_title = re.sub(r"[^\w\s&-]", "", title or "", flags=re.UNICODE).strip()
@@ -582,12 +779,13 @@ def build_bundle_card(store, number, title, components, total, category_name=Non
         "description": "Состав: " + "; ".join(clean_components),
         "price": total,
         "originalPrice": original_price,
-        "discountPercentage": DEFAULT_DISCOUNT_PCT,
+        "discountPercentage": discount_pct,
         "assumedDiscount": True,
         "assumedFromCatalog": False,
         "stockQuantity": 1,
         "categoryName": category_name or PARTNER_CATEGORY.get(partner_key(store), CATEGORY_NAME),
         "images": [image] if image else [],
+        **photo_review_fields(image),
         "expiryDate": expiry,
         "status": STATUS,
         "reviewReasons": [],
@@ -595,14 +793,17 @@ def build_bundle_card(store, number, title, components, total, category_name=Non
     }
 
 
-def parse_bundle_lines(store, lines, category_name=None, expiry_days=DEFAULT_EXPIRY_DAYS):
+def parse_bundle_lines(store, lines, category_name=None, expiry_days=DEFAULT_EXPIRY_DAYS, discount_pct=None):
     cards = []
     consumed = set()
     inline_price_re = re.compile(
-        r"бокс\s*№?\s*(\d+)\s*[—–-]\s*(\d[\d\s]*)\s*(?:₸|тг|т)?\s*$",
+        r"(?:бокс\s*№?\s*(?P<number>\d+)|(?P<number_first>\d+)\s*бокс)\s*[—–-]\s*(?P<price>\d[\d\s]*)\s*(?:₸|тг|т)?\s*$",
         re.IGNORECASE,
     )
-    header_re = re.compile(r"бокс\s*№?\s*(\d+)\s*[—–-]\s*(.+)$", re.IGNORECASE)
+    header_re = re.compile(
+        r"(?:бокс\s*№?\s*(?P<number>\d+)|(?P<number_first>\d+)\s*бокс)\s*[—–-]\s*(?P<title>.+)$",
+        re.IGNORECASE,
+    )
     total_re = re.compile(r"итого\s*:\s*(\d+)", re.IGNORECASE)
     index = 0
     while index < len(lines):
@@ -612,9 +813,9 @@ def parse_bundle_lines(store, lines, category_name=None, expiry_days=DEFAULT_EXP
             index += 1
             continue
         start = index
-        number = header.group(1)
-        title = "" if inline_header else header.group(2)
-        total = int(re.sub(r"\s+", "", inline_header.group(2))) if inline_header else None
+        number = header.group("number") or header.group("number_first")
+        title = "" if inline_header else header.group("title")
+        total = int(re.sub(r"\s+", "", inline_header.group("price"))) if inline_header else None
         components = []
         index += 1
         while index < len(lines):
@@ -630,12 +831,35 @@ def parse_bundle_lines(store, lines, category_name=None, expiry_days=DEFAULT_EXP
         if total is not None:
             consumed.update(range(start, index))
             cards.append(build_bundle_card(
-                store, number, title, components, total, category_name, expiry_days
+                store, number, title, components, total, category_name, expiry_days, discount_pct
             ))
     return cards, consumed
 
 
-def build_card(store, parsed, catalog, header_discount=None, block_reasons=None, expiry_days=DEFAULT_EXPIRY_DAYS, category_name=None):
+def pate_product_name_matches(name, match, catalog):
+    # A price/size match alone cannot distinguish two different pastries.
+    def words(value):
+        tokens = normalize(apply_name_replacements(value)).split()
+        return {t for t in tokens if t not in SIZE_SYNONYMS and t not in {"пор", "порция", "шт", "с"}}
+
+    query = words(name)
+    if not query:
+        return False
+    candidates = []
+    for item in catalog:
+        if item.get("venues") and "pate" not in item["venues"]:
+            continue
+        labels = [words(label) for label in [item["canonical"], *item.get("aliases", [])]]
+        if query in labels:
+            candidates.append((2, item))
+        elif any(query <= label for label in labels):
+            candidates.append((1, item))
+    best = max((score for score, _ in candidates), default=0)
+    winners = [item for score, item in candidates if score == best]
+    return len(winners) == 1 and winners[0] is match
+
+
+def build_card(store, parsed, catalog, header_discount=None, block_reasons=None, expiry_days=DEFAULT_EXPIRY_DAYS, category_name=None, default_discount=DEFAULT_DISCOUNT_PCT):
     block_reasons = block_reasons or []
     name_raw = parsed["name"]
     qty = parsed.get("qty", 1)
@@ -643,11 +867,26 @@ def build_card(store, parsed, catalog, header_discount=None, block_reasons=None,
     price = parsed.get("price")
     size = parsed.get("size") or extract_size(name_raw)
     desired_size = size or ("порция" if parsed.get("qtyUnit") == "пор" else None)
-    match, score, ranked = best_match(name_raw, catalog, original_price=orig, desired_size=desired_size)
+    if partner_key(store) in NON_CATALOG_PARTNERS:
+        catalog = []
+    match, score, ranked = best_match(name_raw, catalog, original_price=orig, desired_size=desired_size, store=store)
+    branch = pate_branch(store)
+    uncertain_product = branch and match is not None and not pate_product_name_matches(name_raw, match, catalog)
+    if uncertain_product:
+        match = None
     size_label, size_data = find_size_data(match, size, orig, parsed.get("qtyUnit"))
     catalog_confirmed = bool(match and size_data and orig is not None and size_data.get("price") == orig)
 
+    # A weak fuzzy match must never silently replace a new partner product.
+    # Keep the original title and publish it as a generic card when price data is complete.
+    if match and score < 0.75 and not catalog_confirmed:
+        match, size_label, size_data = None, None, None
+
     review_reasons = list(dict.fromkeys(block_reasons + parsed.get("reviewReasons", [])))
+    if partner_key(store) in MANUAL_REVIEW_PARTNERS:
+        review_reasons.append("новый источник: требуется проверка перед публикацией")
+    if uncertain_product:
+        review_reasons.append("проверить название и фото товара")
     if parsed.get("assumedFromCatalog"):
         if match and size_data and header_discount is not None:
             orig = size_data["price"]
@@ -674,12 +913,14 @@ def build_card(store, parsed, catalog, header_discount=None, block_reasons=None,
         match is None
         and price is not None
         and orig is not None
-        and (not parsed.get("assumedDiscount") or parsed.get("trustedQuantityPriceFormat"))
+        and (
+            not parsed.get("assumedDiscount")
+            or parsed.get("trustedQuantityPriceFormat")
+            or partner_key(store) in PARTNER_DEFAULT_DISCOUNTS
+        )
     )
     if match is None and not explicit_price_without_catalog:
         review_reasons.append("нет товара в каталоге")
-    elif match and score < 0.75 and not catalog_confirmed:
-        review_reasons.append("слабый матч")
     if match and match.get("sizes") and size_data is None and not catalog_confirmed:
         review_reasons.append("не выбран размер")
     if (
@@ -692,14 +933,44 @@ def build_card(store, parsed, catalog, header_discount=None, block_reasons=None,
         review_reasons.append("неоднозначный матч")
     if price is None or orig is None:
         review_reasons.append("нет цены")
-    elif parsed.get("assumedDiscount") and not catalog_confirmed and not parsed.get("trustedQuantityPriceFormat"):
+    elif orig < price:
+        review_reasons.append("исходная цена меньше цены со скидкой")
+    elif (
+        parsed.get("assumedDiscount")
+        and not catalog_confirmed
+        and not parsed.get("trustedQuantityPriceFormat")
+        and partner_key(store) not in PARTNER_DEFAULT_DISCOUNTS
+    ):
         review_reasons.append("нет 'вместо', скидка посчитана по умолчанию")
     elif parsed.get("assumedDiscount") and catalog_confirmed:
         review_reasons = [reason for reason in review_reasons if reason != "нет 'вместо', скидка посчитана по умолчанию"]
 
     review_reasons = list(dict.fromkeys(review_reasons))
 
-    resolved_image = image or find_partner_image(name_raw, store)
+    # Preserve trusted legacy catalog photo behavior, including old aliases,
+    # fuzzy matches and weight sizes. Exact-name authorization applies only
+    # to newly introduced archive mappings.
+    photo_name = " ".join(t for t in normalize(apply_name_replacements(name_raw)).split()
+                          if t not in SIZE_SYNONYMS)
+    explicit_names = [match["canonical"], *match.get("aliases", [])] if match else []
+    if image not in LEGACY_IMAGE_PATHS and name_key(photo_name) not in {name_key(apply_name_replacements(n)) for n in explicit_names}:
+        image = None
+    legacy_preferred = image if image in LEGACY_IMAGE_PATHS and safe_image(IMAGES_DIR, image) else None
+    resolved_image = legacy_preferred if legacy_preferred and not is_legacy_general(legacy_preferred) else None
+    if not resolved_image:
+        resolved_image = select_product_image(
+            apply_name_replacements(name_raw), photo_venue_for_store(store, partner_key(store)), IMAGES_DIR,
+            preferred=None if legacy_preferred else image,
+        )
+    if not resolved_image:
+        resolved_image = select_legacy_named_image(name_raw, _legacy_partner_key(store), IMAGES_DIR)
+    if not resolved_image:
+        resolved_image = find_partner_image(name_raw, store)
+    if branch and uncertain_product:
+        resolved_image = None
+    if branch and resolved_image and not photo_matches_branch(resolved_image, branch):
+        resolved_image = None
+        review_reasons.append("проверить фото товара для филиала")
     return {
         "storeName": store,
         "storeId": STORE_IDS.get(normalize(store)),
@@ -707,8 +978,10 @@ def build_card(store, parsed, catalog, header_discount=None, block_reasons=None,
         "matchedCanonical": match["canonical"] if match else None,
         "matchScore": round(score, 2),
         "sizeDetected": size_label or size,
-        "name": (match["canonical"] if match else name_raw)
-        + (f" ({size_label or size})" if (size_label or size) and match else ""),
+        "name": display_name(
+            (match["canonical"] if match else name_raw)
+            + (f" ({size_label or size})" if (size_label or size) and match else "")
+        ),
         "description": description,
         "price": price,
         "originalPrice": orig,
@@ -718,6 +991,7 @@ def build_card(store, parsed, catalog, header_discount=None, block_reasons=None,
         "stockQuantity": qty,
         "categoryName": category_name or PARTNER_CATEGORY.get(partner_key(store), CATEGORY_NAME),
         "images": [resolved_image] if resolved_image else [],
+        **photo_review_fields(resolved_image),
         "expiryDate": expiry,
         "status": STATUS,
         "reviewReasons": review_reasons,
@@ -727,20 +1001,34 @@ def build_card(store, parsed, catalog, header_discount=None, block_reasons=None,
     }
 
 
+@safe_card_parser
 def process(raw_text: str, catalog: list, expiry_days=DEFAULT_EXPIRY_DAYS, default_store=None, default_category=None):
     results = []
+    if STATUS_MESSAGE_RE.match(raw_text or ""):
+        return results
     for block in parse_lines(raw_text, default_store=default_store):
         store = block["store"]
         header_discount = block.get("discount_pct")
+        default_discount = partner_default_discount(store, raw_text)
         block_reasons = block.get("reviewReasons", [])
         bundle_cards, consumed = parse_bundle_lines(
-            store, block["lines"], category_name=default_category, expiry_days=expiry_days
+            store,
+            block["lines"],
+            category_name=default_category,
+            expiry_days=expiry_days,
+            discount_pct=default_discount,
         )
         results.extend(bundle_cards)
         for line_index, line in enumerate(block["lines"]):
             if line_index in consumed:
                 continue
-            parsed_items = parse_item_line(line, header_discount)
+            parsed_items = parse_item_line(
+                line,
+                header_discount,
+                default_discount=default_discount,
+                partner=partner_key(store),
+                store=store,
+            )
             if not parsed_items:
                 continue
             for parsed in parsed_items:
@@ -764,6 +1052,7 @@ def process(raw_text: str, catalog: list, expiry_days=DEFAULT_EXPIRY_DAYS, defau
                         block_reasons,
                         expiry_days,
                         category_name=default_category,
+                        default_discount=default_discount,
                     )
                 )
     return results

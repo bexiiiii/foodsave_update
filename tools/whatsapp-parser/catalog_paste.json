@@ -246,7 +246,8 @@
     "canonical": "Яблоко-фисташка тарт",
     "aliases": [
       "тарт яблочный фисташковый",
-      "тарт фисташковый яблочный"
+      "тарт фисташковый яблочный",
+      "яблочно-фисташковый тарт"
     ],
     "description": "Песочное тесто, фисташковая начинка, яблоки.",
     "sizes": {
@@ -383,7 +384,8 @@
   {
     "canonical": "Безглютеновая галета с нектаринами",
     "aliases": [
-      "галета безглютеновая нектарин"
+      "галета безглютеновая нектарин",
+      "Безглютеновая галета с нектарином"
     ],
     "description": "Безглютеновая мука зеленой гречки с рисовой мукой, миндальный крем, свежие нектарины.",
     "sizes": {
@@ -1079,7 +1081,10 @@
   },
   {
     "canonical": "Слойка с колбаской",
-    "aliases": [],
+    "aliases": [
+      "слойка с сосиской",
+      "слойка с сосисками"
+    ],
     "description": "Слоёное тесто, колбаска, горчица.",
     "sizes": {
       "1шт": {
@@ -1188,5 +1193,860 @@
         "image": "coffi/Витрина кофи.jpg"
       }
     }
+  },
+  {
+    "canonical": "Хот-дог Classic",
+    "aliases": [
+      "хот дог классик",
+      "хот-дог классик"
+    ],
+    "sizes": {
+      "порция": {
+        "price": 1350,
+        "image": "kulinarca/pdf/khot_dog_classic.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 36
+  },
+  {
+    "canonical": "Панини с курицей",
+    "aliases": [],
+    "sizes": {
+      "порция": {
+        "price": 1550,
+        "image": "kulinarca/pdf/panini_s_kuritsej.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 19
+  },
+  {
+    "canonical": "Панини Бао",
+    "aliases": [
+      "панини бао"
+    ],
+    "sizes": {
+      "порция": {
+        "price": 1500,
+        "image": "kulinarca/pdf/panini_bao.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 20
+  },
+  {
+    "canonical": "Бейгл с индейкой",
+    "aliases": [],
+    "sizes": {
+      "порция": {
+        "price": 1500,
+        "image": "kulinarca/pdf/bejgl_s_indejkoj.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 21
+  },
+  {
+    "canonical": "Бейгл с семгой",
+    "aliases": [],
+    "sizes": {
+      "порция": {
+        "price": 1700,
+        "image": "kulinarca/pdf/bejgl_s_semgoj.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 22
+  },
+  {
+    "canonical": "Пита с курицей",
+    "aliases": [],
+    "sizes": {
+      "порция": {
+        "price": 1100,
+        "image": "kulinarca/pdf/pita_s_kuritsej.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 25
+  },
+  {
+    "canonical": "Сандо",
+    "aliases": [],
+    "sizes": {
+      "порция": {
+        "price": 1300,
+        "image": "kulinarca/pdf/sando.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 26
+  },
+  {
+    "canonical": "Цезарь ролл",
+    "aliases": [
+      "ролл цезарь"
+    ],
+    "sizes": {
+      "порция": {
+        "price": 1100,
+        "image": "kulinarca/pdf/tsezar_roll.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 27
+  },
+  {
+    "canonical": "Сырный чикен ролл",
+    "aliases": [
+      "сырный ролл"
+    ],
+    "sizes": {
+      "порция": {
+        "price": 1050,
+        "image": "kulinarca/pdf/syrnyj_chiken_roll.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 28
+  },
+  {
+    "canonical": "Клаб-сэндвич с курицей",
+    "aliases": [
+      "клаб сэндвич с курицей"
+    ],
+    "sizes": {
+      "порция": {
+        "price": 950,
+        "image": "kulinarca/pdf/klab_sendvich_s_kuritsej.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 29
+  },
+  {
+    "canonical": "Клаб-сэндвич с семгой",
+    "aliases": [
+      "клаб сэндвич с лососем"
+    ],
+    "sizes": {
+      "порция": {
+        "price": 1200,
+        "image": "kulinarca/pdf/klab_sendvich_s_semgoj.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 30
+  },
+  {
+    "canonical": "Круассан с курицей",
+    "aliases": [],
+    "sizes": {
+      "порция": {
+        "price": 1450,
+        "image": "kulinarca/pdf/kruassan_s_kuritsej.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 40
+  },
+  {
+    "canonical": "Круассан с индейкой",
+    "aliases": [],
+    "sizes": {
+      "порция": {
+        "price": 1500,
+        "image": "kulinarca/pdf/kruassan_s_indejkoj.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 23
+  },
+  {
+    "canonical": "Круассан с семгой",
+    "aliases": [],
+    "sizes": {
+      "порция": {
+        "price": 1550,
+        "image": "kulinarca/pdf/kruassan_s_semgoj.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 24
+  },
+  {
+    "canonical": "Блины с творогом",
+    "aliases": [
+      "блины с творогом 2 шт"
+    ],
+    "sizes": {
+      "порция": {
+        "price": 1000,
+        "image": "kulinarca/pdf/bliny_s_tvorogom.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 37
+  },
+  {
+    "canonical": "Блины с курицей и грибами",
+    "aliases": [
+      "блины с курицей и грибами 2 шт"
+    ],
+    "sizes": {
+      "порция": {
+        "price": 1000,
+        "image": "kulinarca/pdf/bliny_s_kuritsej_i_gribami.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 32
+  },
+  {
+    "canonical": "Блины пустышка",
+    "aliases": [
+      "блины пустышка 1 шт",
+      "пустышка"
+    ],
+    "sizes": {
+      "порция": {
+        "price": 100,
+        "image": "kulinarca/pdf/bliny_pustyshka.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 66
+  },
+  {
+    "canonical": "Самса с курицей",
+    "aliases": [],
+    "sizes": {
+      "порция": {
+        "price": 350,
+        "image": "kulinarca/pdf/samsa_s_kuritsej.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 33
+  },
+  {
+    "canonical": "Самса с мясом",
+    "aliases": [],
+    "sizes": {
+      "порция": {
+        "price": 450,
+        "image": "kulinarca/pdf/samsa_s_myasom.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 33
+  },
+  {
+    "canonical": "Табанан с курицей",
+    "aliases": [
+      "табанан"
+    ],
+    "sizes": {
+      "порция": {
+        "price": 1000,
+        "image": "kulinarca/pdf/tabanan_s_kuritsej.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 39
+  },
+  {
+    "canonical": "Табанан с мясом",
+    "aliases": [
+      "табанан"
+    ],
+    "sizes": {
+      "порция": {
+        "price": 1000,
+        "image": "kulinarca/pdf/tabanan_s_myasom.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 38
+  },
+  {
+    "canonical": "Френч-дог",
+    "aliases": [
+      "френч дог сырный",
+      "френч дог кетчуп",
+      "френч дог цезарь"
+    ],
+    "sizes": {
+      "порция": {
+        "price": 1200,
+        "image": "kulinarca/pdf/french_dog.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 31
+  },
+  {
+    "canonical": "Донер",
+    "aliases": [
+      "донер куриный"
+    ],
+    "sizes": {
+      "порция": {
+        "price": 1600,
+        "image": "kulinarca/pdf/doner.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 67
+  },
+  {
+    "canonical": "Пирог куриный",
+    "aliases": [],
+    "sizes": {
+      "порция": {
+        "price": 3500,
+        "image": "kulinarca/pdf/pirog_kurinyj.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 34
+  },
+  {
+    "canonical": "Пирог мясной",
+    "aliases": [],
+    "sizes": {
+      "порция": {
+        "price": 4500,
+        "image": "kulinarca/pdf/pirog_myasnoj.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 35
+  },
+  {
+    "canonical": "Торт шпинатный",
+    "aliases": [],
+    "sizes": {
+      "порция": {
+        "price": 1200,
+        "image": "kulinarca/pdf/tort_shpinatnyj.jpg"
+      },
+      "большой": {
+        "price": 8300,
+        "image": "kulinarca/pdf/tort_shpinatnyj.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 74
+  },
+  {
+    "canonical": "Торт шоколадный",
+    "aliases": [],
+    "sizes": {
+      "порция": {
+        "price": 1200,
+        "image": "kulinarca/pdf/tort_shokoladnyj.jpg"
+      },
+      "большой": {
+        "price": 8300,
+        "image": "kulinarca/pdf/tort_shokoladnyj.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 75
+  },
+  {
+    "canonical": "Торт Молочная девочка",
+    "aliases": [
+      "молочная девочка"
+    ],
+    "sizes": {
+      "порция": {
+        "price": 1200,
+        "image": "kulinarca/pdf/tort_molochnaya_devochka.jpg"
+      },
+      "большой": {
+        "price": 8000,
+        "image": "kulinarca/pdf/tort_molochnaya_devochka.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 76
+  },
+  {
+    "canonical": "Торт морковный",
+    "aliases": [],
+    "sizes": {
+      "порция": {
+        "price": 1200,
+        "image": "kulinarca/pdf/tort_morkovnyj.jpg"
+      },
+      "большой": {
+        "price": 6500,
+        "image": "kulinarca/pdf/tort_morkovnyj.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 78
+  },
+  {
+    "canonical": "Торт Сникерс",
+    "aliases": [
+      "сникерс"
+    ],
+    "sizes": {
+      "порция": {
+        "price": 1200,
+        "image": "kulinarca/pdf/tort_snikers.jpg"
+      },
+      "большой": {
+        "price": 8200,
+        "image": "kulinarca/pdf/tort_snikers.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 80
+  },
+  {
+    "canonical": "Торт Медовик",
+    "aliases": [
+      "медовик"
+    ],
+    "sizes": {
+      "порция": {
+        "price": 1200,
+        "image": "kulinarca/pdf/tort_medovik.jpg"
+      },
+      "большой": {
+        "price": 6000,
+        "image": "kulinarca/pdf/tort_medovik.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 84
+  },
+  {
+    "canonical": "Торт Наполеон",
+    "aliases": [
+      "наполеон"
+    ],
+    "sizes": {
+      "порция": {
+        "price": 1200,
+        "image": "kulinarca/pdf/tort_napoleon.jpg"
+      },
+      "большой": {
+        "price": 7300,
+        "image": "kulinarca/pdf/tort_napoleon.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 85
+  },
+  {
+    "canonical": "Торт блинный",
+    "aliases": [],
+    "sizes": {
+      "порция": {
+        "price": 1200,
+        "image": "kulinarca/pdf/tort_blinnyj.jpg"
+      },
+      "большой": {
+        "price": 8500,
+        "image": "kulinarca/pdf/tort_blinnyj.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 86
+  },
+  {
+    "canonical": "Испанский чизкейк",
+    "aliases": [],
+    "sizes": {
+      "порция": {
+        "price": 1200,
+        "image": "kulinarca/pdf/ispanskij_chizkejk.jpg"
+      },
+      "большой": {
+        "price": 6500,
+        "image": "kulinarca/pdf/ispanskij_chizkejk.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 87
+  },
+  {
+    "canonical": "Чизкейк малина",
+    "aliases": [
+      "чизкейк с малиной"
+    ],
+    "sizes": {
+      "порция": {
+        "price": 1200,
+        "image": "kulinarca/pdf/chizkejk_malina.jpg"
+      },
+      "большой": {
+        "price": 6500,
+        "image": "kulinarca/pdf/chizkejk_malina.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 88
+  },
+  {
+    "canonical": "Пирог восточный",
+    "aliases": [],
+    "sizes": {
+      "порция": {
+        "price": 4000,
+        "image": "kulinarca/pdf/pirog_vostochnyj.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 90
+  },
+  {
+    "canonical": "Пирог творожный",
+    "aliases": [],
+    "sizes": {
+      "порция": {
+        "price": 3000,
+        "image": "kulinarca/pdf/pirog_tvorozhnyj.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 93
+  },
+  {
+    "canonical": "Пирог яблочный",
+    "aliases": [],
+    "sizes": {
+      "порция": {
+        "price": 2500,
+        "image": "kulinarca/pdf/pirog_yablochnyj.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 91
+  },
+  {
+    "canonical": "Пирог сметанный",
+    "aliases": [],
+    "sizes": {
+      "порция": {
+        "price": 3000,
+        "image": "kulinarca/pdf/pirog_smetannyj.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 92
+  },
+  {
+    "canonical": "Пирог с тары",
+    "aliases": [
+      "пирог с пшеном"
+    ],
+    "sizes": {
+      "порция": {
+        "price": 2500,
+        "image": "kulinarca/pdf/pirog_s_tary.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 93
+  },
+  {
+    "canonical": "Сырники",
+    "aliases": [],
+    "sizes": {
+      "порция": {
+        "price": 950,
+        "image": "kulinarca/pdf/syrniki.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 94
+  },
+  {
+    "canonical": "Малина",
+    "aliases": [],
+    "sizes": {
+      "порция": {
+        "price": 1000,
+        "image": "kulinarca/pdf/malina.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 98
+  },
+  {
+    "canonical": "Банан",
+    "aliases": [],
+    "sizes": {
+      "порция": {
+        "price": 500,
+        "image": "kulinarca/pdf/banan.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 97
+  },
+  {
+    "canonical": "Кофейное зерно",
+    "aliases": [],
+    "sizes": {
+      "порция": {
+        "price": 1000,
+        "image": "kulinarca/pdf/kofejnoe_zerno.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 99
+  },
+  {
+    "canonical": "Лимон",
+    "aliases": [],
+    "sizes": {
+      "порция": {
+        "price": 1000,
+        "image": "kulinarca/pdf/limon.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 105
+  },
+  {
+    "canonical": "Черника",
+    "aliases": [],
+    "sizes": {
+      "порция": {
+        "price": 1000,
+        "image": "kulinarca/pdf/chernika.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 106
+  },
+  {
+    "canonical": "Тирамису черника",
+    "aliases": [
+      "тирамису с черникой"
+    ],
+    "sizes": {
+      "порция": {
+        "price": 1200,
+        "image": "kulinarca/pdf/tiramisu_chernika.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 102
+  },
+  {
+    "canonical": "Тирамису крем-брюле",
+    "aliases": [],
+    "sizes": {
+      "порция": {
+        "price": 1200,
+        "image": "kulinarca/pdf/tiramisu_krem_bryule.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 100
+  },
+  {
+    "canonical": "Тирамису Орео",
+    "aliases": [
+      "тирамису орео"
+    ],
+    "sizes": {
+      "порция": {
+        "price": 1200,
+        "image": "kulinarca/pdf/tiramisu_oreo.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 101
+  },
+  {
+    "canonical": "Вупи-пай",
+    "aliases": [
+      "вупи пай"
+    ],
+    "sizes": {
+      "порция": {
+        "price": 700,
+        "image": "kulinarca/pdf/vupi_paj.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 96
+  },
+  {
+    "canonical": "Пирожное Шу",
+    "aliases": [
+      "шу"
+    ],
+    "sizes": {
+      "порция": {
+        "price": 450,
+        "image": "kulinarca/pdf/pirozhnoe_shu.jpg"
+      }
+    },
+    "venues": [
+      "kulinarca"
+    ],
+    "source": "В2С 3 халал.pdf",
+    "sourceXref": 95
   }
 ]

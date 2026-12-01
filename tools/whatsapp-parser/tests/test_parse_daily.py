@@ -28,6 +28,12 @@ class ParseDailyHeavyInputTest(unittest.TestCase):
         self.assertEqual(card["stockQuantity"], 1)
         self.assertFalse(card["needsReview"])
 
+    def test_dash_suffix_quantity_after_original_price(self):
+        card = self.parse_one("Толе би\nКруассан классика 660 вместо 1100 - 7")
+        self.assertEqual(card["price"], 660)
+        self.assertEqual(card["originalPrice"], 1100)
+        self.assertEqual(card["stockQuantity"], 7)
+
     def test_catalog_price_from_discount_header(self):
         card = self.parse_one("Пате Ишим: 40%\nулитка 2 шт")
         self.assertEqual(card["matchedCanonical"], "Улитка с шоколадом")
@@ -84,7 +90,7 @@ class ParseDailyHeavyInputTest(unittest.TestCase):
 
     def test_explicit_price_without_catalog_can_publish_as_generic_card(self):
         card = self.parse_one("Туран\nНовый тестовый бокс 1110тг вместо 1850тг 9уп")
-        self.assertEqual(card["name"], "новый тестовый бокс")
+        self.assertEqual(card["name"], "Новый тестовый бокс")
         self.assertEqual(card["price"], 1110)
         self.assertEqual(card["originalPrice"], 1850)
         self.assertEqual(card["stockQuantity"], 9)
@@ -135,10 +141,57 @@ class ParseDailyHeavyInputTest(unittest.TestCase):
             default_category="Кофейня",
         )
         self.assertEqual(len(out), 3)
-        self.assertEqual([item["price"] for item in out], [1890, 1800, 1990])
+        self.assertEqual([item["price"] for item in out], [756, 720, 796])
+        self.assertEqual([item["originalPrice"] for item in out], [1890, 1800, 1990])
+        self.assertTrue(all(item["discountPercentage"] == 60 for item in out))
         self.assertEqual([item["stockQuantity"] for item in out], [1, 1, 1])
         self.assertTrue(all(item["storeName"] == "coffi" for item in out))
         self.assertTrue(all(not item["needsReview"] for item in out))
+
+    def test_coffi_today_uses_fifty_percent_discount(self):
+        card = process(
+            "Сегодняшнее\nПанини с курицей 1/1890",
+            self.catalog,
+            default_store="coffi",
+            default_category="Кофейня",
+        )[0]
+        self.assertEqual(card["price"], 945)
+        self.assertEqual(card["originalPrice"], 1890)
+        self.assertEqual(card["discountPercentage"], 50)
+
+    def test_pate_word_quantity_is_preserved(self):
+        card = self.parse_one("Пате, Туран\nтарт ягодный микс мини 4 штуки 1260 вместо 2100")
+        self.assertEqual(card["stockQuantity"], 4)
+        self.assertEqual(card["price"], 1260)
+        self.assertEqual(card["originalPrice"], 2100)
+
+    def test_royalty_number_first_box_format_and_discount(self):
+        card = process(
+            "Абая 48\n1 бокс — 1735 ₸\nКруассан с сёмгой — 1 шт\nГранд панини с говядиной — 1 шт",
+            self.catalog,
+            default_store="royalty",
+            default_category="Кофейня",
+        )[0]
+        self.assertEqual(card["name"], "Бокс №1")
+        self.assertEqual(card["price"], 1735)
+        self.assertEqual(card["originalPrice"], 3470)
+        self.assertEqual(card["discountPercentage"], 50)
+        self.assertIn("Круассан с сёмгой", card["description"])
+
+    def test_standalone_box_word_is_ignored(self):
+        out = process("Пате Туран\nбокс поменялся", self.catalog)
+        self.assertEqual(out, [])
+
+    def test_weak_catalog_match_keeps_new_product_name(self):
+        card = process(
+            "Coffi\nСэндвич охотничий с халапеньо 1/1890",
+            self.catalog,
+            default_store="coffi",
+            default_category="Кофейня",
+        )[0]
+        self.assertEqual(card["name"], "Сэндвич охотничий с халапеньо")
+        self.assertIsNone(card["matchedCanonical"])
+        self.assertFalse(card["needsReview"])
 
     def test_royalty_multiple_branches_with_inline_box_prices(self):
         out = process(
@@ -169,7 +222,10 @@ class ParseDailyHeavyInputTest(unittest.TestCase):
             "абая 48", "абая 48", "сыганак 3", "сыганак 3", "сыганак 3",
         ])
         self.assertTrue(all(item["name"].startswith("Бокс №") for item in out))
-        self.assertEqual(out[0]["images"], ["royalty/жаннур.jpg"])
+        self.assertEqual(
+            [item["images"] for item in out],
+            [["royalty/archive/zhannur.jpg"]] * 2 + [["royalty/archive/syganak.jpg"]] * 3,
+        )
         self.assertTrue(all(not item["needsReview"] for item in out))
 
 

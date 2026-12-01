@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 """Helpers for GREEN-API WhatsApp webhooks."""
+import hmac
+import fcntl
 import json
 import threading
 import time
@@ -10,7 +12,16 @@ from urllib import error, request
 
 TEXT_MESSAGE_TYPES = {"textMessage", "extendedTextMessage"}
 MEDIA_MESSAGE_TYPES = {"imageMessage", "videoMessage", "documentMessage", "audioMessage"}
-DEFAULT_ALLOWED_GROUP_NAMES = {"royalty foodsave", "foodsave pate", "coffi foodsave"}
+DEFAULT_ALLOWED_GROUP_NAMES = {
+    "royalty foodsave",
+    "foodsave pate",
+    "coffi foodsave",
+    "тортикипироги",
+    "social hub главная",
+    "kahve foodsave",
+    "summer скидки",
+    "foodsave afs10",
+}
 
 
 def extract_green_api_message(payload):
@@ -76,13 +87,21 @@ def verify_webhook_token(headers, query_params, config):
         query_params.get("token", [""])[0].strip(),
         query_params.get("webhookUrlToken", [""])[0].strip(),
     ]
-    return expected in candidates
+    return any(candidate and hmac.compare_digest(expected, candidate) for candidate in candidates)
 
 
 def normalize_group_name(value):
     decomposed = unicodedata.normalize("NFKD", (value or "").strip().lower())
     without_diacritics = "".join(char for char in decomposed if not unicodedata.combining(char))
     return " ".join(without_diacritics.split())
+
+
+def compact_group_name(value):
+    return "".join(char for char in normalize_group_name(value) if char.isalnum())
+
+
+def phone_digits(value):
+    return "".join(char for char in str(value or "") if char.isdigit()).lstrip("8")
 
 
 def allowed_group_names(config):
@@ -93,19 +112,68 @@ def allowed_group_names(config):
     return {normalize_group_name(name) for name in names if normalize_group_name(name)}
 
 
+def allowed_group_compact_names(config):
+    """Allow harmless punctuation and whitespace changes in group titles."""
+    green_cfg = config.get("green_api") or {}
+    names = green_cfg.get("allowed_group_names") or sorted(DEFAULT_ALLOWED_GROUP_NAMES)
+    defaults = green_cfg.get("group_defaults") or {}
+    for configured_name, group_defaults in defaults.items():
+        names.append(configured_name)
+        names.extend((group_defaults or {}).get("aliases") or [])
+    return {compact_group_name(name) for name in names if compact_group_name(name)}
+
+
 def allowed_group_chat_ids(config):
     green_cfg = config.get("green_api") or {}
     return {str(chat_id).strip() for chat_id in green_cfg.get("allowed_group_chat_ids", []) if str(chat_id).strip()}
 
 
-def group_defaults_for_message(config, chat_name):
-    """Resolve per-group defaults using the same normalization as the allowlist."""
+def group_defaults_for_message(config, chat_name, chat_id=None, sender=None):
+    """Resolve source settings without letting a contact match override a group.
+
+    A sender phone number is shared by many groups, so it is only a valid
+    routing key for direct chats. Group chat IDs are immutable and therefore
+    always take precedence over a mutable display name or a sender number.
+    """
     green_cfg = config.get("green_api") or {}
     defaults = green_cfg.get("group_defaults") or {}
     normalized_chat_name = normalize_group_name(chat_name)
+    compact_chat_name = compact_group_name(chat_name)
+
+    # Prefer a configured WhatsApp group ID. This is the only unambiguous
+    # routing mode for group messages.
+    if chat_id:
+        for group_defaults in defaults.values():
+            configured_defaults = group_defaults or {}
+            if str(configured_defaults.get("chat_id") or "").strip() == str(chat_id).strip():
+                return configured_defaults
+
+    # Then use the actual group title and configured aliases. This preserves
+    # compatibility while a source is being migrated to a fixed chat ID.
     for configured_name, group_defaults in defaults.items():
-        if normalize_group_name(configured_name) == normalized_chat_name:
-            return group_defaults or {}
+        configured_defaults = group_defaults or {}
+        configured_names = [configured_name, *(configured_defaults.get("aliases") or [])]
+        if any(
+            normalize_group_name(name) == normalized_chat_name
+            or compact_group_name(name) == compact_chat_name
+            for name in configured_names
+        ):
+            return configured_defaults
+
+    # Phone mappings are for explicitly configured direct chats only. Never
+    # use a group's sender phone to choose a store: one manager can post in
+    # several partner groups.
+    if str(chat_id or "").endswith("@g.us"):
+        return {}
+
+    message_contacts = {phone_digits(chat_id), phone_digits(sender)} - {""}
+    for group_defaults in defaults.values():
+        configured_defaults = group_defaults or {}
+        configured_contacts = {
+            phone_digits(value) for value in configured_defaults.get("phone_numbers", [])
+        } - {""}
+        if message_contacts & configured_contacts:
+            return configured_defaults
     return {}
 
 
@@ -115,18 +183,36 @@ def is_allowed_group_message(message, config):
 
     chat_id = message.get("chatId") or ""
     chat_name = normalize_group_name(message.get("chatName"))
+    green_cfg = config.get("green_api") or {}
+    allowed_contacts = {
+        phone_digits(value) for value in green_cfg.get("allowed_contact_numbers", [])
+    } - {""}
+    message_contacts = {phone_digits(chat_id), phone_digits(message.get("sender"))} - {""}
     if not chat_id.endswith("@g.us"):
-        return False, "not a group chat"
+        if message_contacts & allowed_contacts:
+            return True, "direct contact allowed"
+        return False, "not an allowed group or direct contact"
 
     chat_ids = allowed_group_chat_ids(config)
-    if chat_ids and chat_id in chat_ids:
+    if chat_id in chat_ids:
         return True, "chatId allowed"
 
-    names = allowed_group_names(config)
-    if chat_name and chat_name in names:
-        return True, "chatName allowed"
+    # Legacy sources can be migrated one at a time. Only entries without a
+    # chat_id retain the title fallback; an entry with a configured ID can
+    # never be impersonated by creating a group with the same display name.
+    defaults = green_cfg.get("group_defaults") or {}
+    legacy_names = []
+    for configured_name, values in defaults.items():
+        values = values or {}
+        if not values.get("chat_id"):
+            legacy_names.extend([configured_name, *(values.get("aliases") or [])])
+    names = {normalize_group_name(name) for name in legacy_names if normalize_group_name(name)}
+    if chat_name and (chat_name in names or compact_group_name(chat_name) in allowed_group_compact_names(config)):
+        matching_source = group_defaults_for_message(config, message.get("chatName"), chat_id, message.get("sender"))
+        if not matching_source.get("chat_id"):
+            return True, "legacy chatName allowed"
 
-    return False, f"group not allowed: {message.get('chatName') or chat_id}"
+    return False, f"group chatId is not allowed: {message.get('chatName') or chat_id}"
 
 
 def green_api_send_config(config):
@@ -169,6 +255,7 @@ def send_green_api_message(config, chat_id, message):
 def build_publication_reply(parse_summary, upload_report, auto_upload):
     parse_summary = parse_summary or {}
     upload_summary = (upload_report or {}).get("summary") or {}
+    review = parse_summary.get("review", 0)
     if not auto_upload:
         return (
             "✅ Сообщение разобрано в тестовом режиме.\n"
@@ -180,16 +267,35 @@ def build_publication_reply(parse_summary, upload_report, auto_upload):
     ok = upload_summary.get("ok", 0)
     skipped = upload_summary.get("skipped", 0)
     failed = upload_summary.get("failed", 0)
-    total = upload_summary.get("total", parse_summary.get("total", 0))
+    total = parse_summary.get("total", upload_summary.get("total", 0))
+    unparsed = max(0, total - upload_summary.get("total", 0))
     lines = [
         "✅ Боксы обработаны.",
-        f"Опубликовано: {ok} из {total}",
+        f"Опубликовано: {ok} из {total}" if total else "Автопубликация не требуется.",
     ]
+    if review:
+        lines.append(f"На ручной проверке: {review}")
     if skipped:
-        lines.append(f"Пропущено на проверку: {skipped}")
+        skipped_names = [
+            str(item.get("name") or "без названия")
+            for item in (upload_report or {}).get("report", [])
+            if item.get("result") == "skipped"
+        ]
+        lines.append(f"Осталось проверить: {skipped}")
+        if skipped_names:
+            lines.append("На проверке: " + "; ".join(skipped_names[:5]))
     if failed:
-        lines.append(f"Ошибки: {failed}")
-    if ok == total and total:
+        failed_names = [
+            str(item.get("name") or "без названия")
+            for item in (upload_report or {}).get("report", [])
+            if item.get("result") in {"failed", "error"}
+        ]
+        lines.append(f"Не опубликовано: {failed}")
+        if failed_names:
+            lines.append("Ошибка: " + "; ".join(failed_names[:5]))
+    if unparsed:
+        lines.append(f"Не удалось разобрать: {unparsed}")
+    if ok == total and total and not review:
         lines.append("Все боксы опубликованы.")
     return "\n".join(lines)
 
@@ -203,36 +309,91 @@ class WebhookStore:
         self.path.parent.mkdir(parents=True, exist_ok=True)
 
     def seen(self, id_message):
-        if not id_message or not self.path.exists():
+        if not id_message:
             return False
-        needle = f'"idMessage": "{id_message}"'
+        needle = json.dumps(id_message, ensure_ascii=False)
         try:
             with self.path.open(encoding="utf-8") as f:
-                return any(needle in line for line in f)
-        except OSError:
+                fcntl.flock(f, fcntl.LOCK_SH)
+                for line in f:
+                    if needle not in line:
+                        continue
+                    event = json.loads(line)
+                    result = event.get("result") or {}
+                    message = event.get("message") or {}
+                    if message.get("idMessage") == id_message and result.get("ok") and not result.get("ignored"):
+                        return True
+        except FileNotFoundError:
             return False
+        return False
 
     def claim(self, id_message):
         """Atomically claim an incoming message for processing in this server."""
         if not id_message:
             return True
-        key = (str(self.path.resolve()), id_message)
         with self._claims_lock:
-            if key in self._claims or self.seen(id_message):
+            if id_message in self._claims or self.seen(id_message):
                 return False
-            self._claims.add(key)
+            self._claims.add(id_message)
             return True
 
     def release(self, id_message):
         if id_message:
-            key = (str(self.path.resolve()), id_message)
             with self._claims_lock:
-                self._claims.discard(key)
+                self._claims.discard(id_message)
 
     def append(self, event):
         record = {"receivedAt": int(time.time()), **event}
         with self.path.open("a", encoding="utf-8") as f:
+            fcntl.flock(f, fcntl.LOCK_EX)
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
+            f.flush()
+
+
+class PublicationStore:
+    """Persistent idempotency store for cards published from WhatsApp.
+
+    Green API can deliver the same publication as a new WhatsApp message ID.
+    The CRM has no idempotency-key endpoint, so keep a stable card fingerprint
+    after a successful create and claim it while an upload is in progress.
+    """
+    _claims = set()
+    _claims_lock = threading.Lock()
+
+    def __init__(self, path):
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+
+    def seen(self, fingerprint):
+        if not self.path.exists():
+            return False
+        try:
+            with self.path.open(encoding="utf-8") as f:
+                return any(json.loads(line).get("fingerprint") == fingerprint for line in f if line.strip())
+        except (OSError, json.JSONDecodeError):
+            return False
+
+    def claim(self, fingerprint):
+        with self._claims_lock:
+            if fingerprint in self._claims or self.seen(fingerprint):
+                return False
+            self._claims.add(fingerprint)
+            return True
+
+    def release(self, fingerprint):
+        with self._claims_lock:
+            self._claims.discard(fingerprint)
+
+    def complete(self, fingerprint, message_id=None, product_id=None):
+        record = {
+            "publishedAt": int(time.time()),
+            "fingerprint": fingerprint,
+            "messageId": message_id,
+            "productId": product_id,
+        }
+        with self.path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(record, ensure_ascii=False) + "\n")
+        self.release(fingerprint)
 
 
 def card_fingerprint(card):
