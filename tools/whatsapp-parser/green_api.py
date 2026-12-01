@@ -265,8 +265,12 @@ def build_publication_reply(parse_summary, upload_report, auto_upload):
         )
 
     ok = upload_summary.get("ok", 0)
-    skipped = upload_summary.get("skipped", 0)
     failed = upload_summary.get("failed", 0)
+    report = (upload_report or {}).get("report", [])
+    # A list sent twice must not look like work left: those cards already exist in CRM.
+    already = sum(1 for item in report if item.get("result") == "skipped" and str(item.get("reason") or "").startswith(
+        ("Такая карточка уже опубликована", "Публикация уже начата", "дублирующаяся карточка")))
+    skipped = upload_summary.get("skipped", 0) - already
     total = parse_summary.get("total", upload_summary.get("total", 0))
     unparsed = max(0, total - upload_summary.get("total", 0))
     lines = [
@@ -275,11 +279,14 @@ def build_publication_reply(parse_summary, upload_report, auto_upload):
     ]
     if review:
         lines.append(f"На ручной проверке: {review}")
+    if already:
+        lines.append(f"Уже были опубликованы раньше: {already}")
     if skipped:
         skipped_names = [
             str(item.get("name") or "без названия")
-            for item in (upload_report or {}).get("report", [])
-            if item.get("result") == "skipped"
+            for item in report
+            if item.get("result") == "skipped" and not str(item.get("reason") or "").startswith(
+                ("Такая карточка уже опубликована", "Публикация уже начата", "дублирующаяся карточка"))
         ]
         lines.append(f"Осталось проверить: {skipped}")
         if skipped_names:
@@ -295,7 +302,7 @@ def build_publication_reply(parse_summary, upload_report, auto_upload):
             lines.append("Ошибка: " + "; ".join(failed_names[:5]))
     if unparsed:
         lines.append(f"Не удалось разобрать: {unparsed}")
-    if ok == total and total and not review:
+    if total and ok + already == total and not review:
         lines.append("Все боксы опубликованы.")
     return "\n".join(lines)
 
@@ -394,6 +401,18 @@ class PublicationStore:
         with self.path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
         self.release(fingerprint)
+
+
+def branch_from_sender(parsed_store, configured_store, sender_name):
+    """Royalty baristas often skip the branch header; their WhatsApp name says the branch
+    ("Syganak 3", "Royal, Республика 45", "Жаннур. Абая 48"). Use it only when the message
+    itself named no branch, and only when the name points to exactly one branch."""
+    from photo_library import royalty_branch_key
+    parsed = (parsed_store or "").strip().casefold()
+    configured = (configured_store or "").strip().casefold()
+    if configured not in {"royalty", "royalty coffee"} or parsed not in {"", configured}:
+        return None
+    return sender_name.strip() if royalty_branch_key(sender_name or "") else None
 
 
 def card_fingerprint(card):

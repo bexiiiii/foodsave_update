@@ -48,13 +48,15 @@ STORE_IDS = {
 
 # нормализация размеров — баристы пишут по-разному
 SIZE_SYNONYMS = {
-    "мини": "мини", "мин": "мини",
-    "макси": "большой", "макс": "большой",
-    "большой": "большой", "большая": "большой",
+    "мини": "мини", "мин": "мини", "mini": "мини", "маленький": "мини", "маленькая": "мини",
+    "макси": "большой", "макс": "большой", "maxi": "большой", "max": "большой",
+    "большой": "большой", "большая": "большой", "болшой": "большой", "болшая": "большой",
+    "больш": "большой", "большое": "большой", "бол": "большой",
     "средний": "средний", "средняя": "средний",
     "половина": "средний",
     "пол": "средний",
-    "порция": "порция", "порции": "порция", "пор": "порция",
+    "порция": "порция", "порции": "порция", "пор": "порция", "порционно": "порция",
+    "порционный": "порция", "порц": "порция",
     "целый": "большой",
 }
 
@@ -111,7 +113,22 @@ NAME_REPLACEMENTS = [
     (r"\bсосиск[аи]\b", "колбаской"),
     (r"\bслойка\s+творог\b", "слойка творожная"),
     (r"\bшоко\b", "шоколад"),
+    (r"\bфисташкам\b", "фисташка"),
+    (r"\bстннабон|\bсинабон|\bсинобон|\bсинамон|\bсинабонн", "синнабон"),
+    (r"\bслойка\s+с\s+черникой\b", "слойка черника"),
+    (r"\bтат\b", "тарт"),
 ]
+
+# Typos of "вместо" seen in partner chats; only fixed when they sit between two prices.
+VMESTO_TYPOS = re.compile(
+    r"(?<=\d)\s+(?:в\s?место|вмест[оа]?|ыместо|вмесьо|весто|вмесо|вмето|вмсето|вмеслто|вимсто|вмесито|вместь|вм|вм\.|в\.м\.)\s+(?=\d)",
+    re.IGNORECASE,
+)
+# "2 880 тг" — thousands separated by a space or a no-break space.
+SPACED_THOUSANDS = re.compile(r"(?<![\d.,])(\d{1,3})[ \u00a0\u202f](\d{3})(?=\s*(?:тенге|тг|т|₸|вместо|$|\s+вместо|\s*\d+\s*шт))",
+                              re.IGNORECASE)
+# Words that never identify a product (used by the Pâté exact matcher).
+MATCH_NOISE = {"с", "и", "в", "на", "со", "шт", "пор", "уп", "тарт"}
 
 
 def normalize(s: str) -> str:
@@ -164,6 +181,8 @@ def best_match(name_raw, catalog, threshold=0.62, original_price=None, desired_s
     ranked = []
     venue = partner_key(store) if store else None
     for item in catalog:
+        if item.get("active", True) is False:
+            continue
         item_venues = set(item.get("venues", []))
         if item_venues and venue not in item_venues:
             continue
@@ -215,6 +234,9 @@ def preprocess_line(line: str, partner=None) -> str:
     line = strip_annotation_tail(line)
     # тысячный разделитель через точку: цифра.три_цифры -> слитно
     line = re.sub(r"(\d)\.(\d{3})\b", r"\1\2", line)
+    line = SPACED_THOUSANDS.sub(r"\1\2", line)
+    line = re.sub(r"(?<=\d)\s*(?:тенге|тг|т|₸)\b", " ", line, flags=re.IGNORECASE)
+    line = VMESTO_TYPOS.sub(" вместо ", line)
     # убираем скобки с пояснениями: (одна порция), (порция), etc.
     line = re.sub(r"\([^)]*\)", "", line)
     # убираем "тыс" после числа (напр. "11.000 тыс")
@@ -345,9 +367,28 @@ def parse_lines(raw_text: str, default_store=None):
             continue
 
         if current_store is not None:
-            current_lines.append(line)
+            if current_lines and is_continuation(line, current_lines[-1]):
+                # "Фисташка малина 1440" + new line "Вместо 2400" is one product line.
+                current_lines[-1] = current_lines[-1].rstrip() + " " + line
+            else:
+                current_lines.append(line)
     flush()
     return blocks
+
+
+CONTINUATION_START = re.compile(
+    r"^(?:вместо|весто|вмесо|вмето|вмсето|вмест[оа]?)\b|^\d[\d\s.]*(?:тенге|тг|т|₸)?\s*(?:вместо|весто)\b",
+    re.IGNORECASE,
+)
+
+
+def is_continuation(line, previous):
+    """A line that only carries the price part of the previous product line."""
+    text = normalize(line)
+    if CONTINUATION_START.match(text):
+        return not re.search(r"\bвместо\b\s*\d", normalize(previous))
+    # "Творожный тарт микс" + new line "5160 вместо 8600": previous has no price at all.
+    return bool(re.fullmatch(r"\d[\d\s]*(?:вместо\s*\d[\d\s]*)?(?:\d+\s*шт)?", text)) and not re.search(r"\d", previous)
 
 
 def normalize_size_token(value: str):
@@ -550,6 +591,10 @@ def parse_item_line(line: str, header_discount=None, default_discount=DEFAULT_DI
         }]
 
     if header_discount is None:
+        # "Оки", "Да", "Версаль стоп", "Нет в наличии" — chat replies, not products.
+        # Without any price they cannot become a card, and replying "на проверке" only adds noise.
+        if not re.search(r"\d", raw):
+            return []
         return [{"rawLine": line, "error": "нет цены и процента в заголовке", "reviewReasons": ["нет цены"]}]
 
     return [{
@@ -836,6 +881,107 @@ def parse_bundle_lines(store, lines, category_name=None, expiry_days=DEFAULT_EXP
     return cards, consumed
 
 
+def match_words(value):
+    """Words that identify a product: no sizes, units, prepositions or weights like 300гр."""
+    words = normalize(apply_name_replacements(value or "")).split()
+    return [distinct_root(w) for w in words
+            if w not in SIZE_SYNONYMS and w not in MATCH_NOISE and not re.search(r"\d", w)]
+
+
+def distinct_root(word):
+    """Words that share a beginning but are different products: пирог / пирожок / пирожное."""
+    if word.startswith("пирожн"):
+        return "#пирожное"
+    if word.startswith("пирож"):
+        return "#пирожок"
+    if word.startswith("пирог"):
+        return "#пирог"
+    return word
+
+
+def word_eq(a, b):
+    """Same word up to its ending or a small typo: клубника/клубничный, маком/маковый, фисташкам/фисташка."""
+    if a == b:
+        return True
+    if a.startswith("#") or b.startswith("#"):
+        return False
+    prefix = 0
+    for x, y in zip(a, b):
+        if x != y:
+            break
+        prefix += 1
+    if prefix >= 4 and min(len(a), len(b)) >= 4:
+        return True
+    return min(len(a), len(b)) >= 5 and SequenceMatcher(None, a, b).ratio() >= 0.8
+
+
+def covers(words, other):
+    return all(any(word_eq(w, o) for o in other) for w in words)
+
+
+def is_pate_store(store):
+    value = normalize(store or "")
+    if partner_key(store) == "pate" or pate_branch(store or ""):
+        return True
+    tokens = set(value.split())
+    return bool(tokens & {"пате", "pate", "ишим", "достык", "бухар", "калдаякова", "туран", "толе"}) \
+        and partner_key(store) in (None, "pate")
+
+
+def item_active(item):
+    return item.get("active", True) is not False
+
+
+def pate_exact_match(name, catalog, original_price=None, desired_size=None):
+    """Deterministic Pâté matching: the same words always give the same product.
+
+    Level 2 — the same words as a catalog name or alias (up to endings and typos);
+    level 1 — all written words are in a longer catalog name ("черника" -> "Синнабон черничный").
+    Several candidates are told apart by the original price; if that does not decide, None:
+    the card is then published under the partner's own wording rather than guessed.
+    """
+    query = match_words(name)
+    if not query:
+        return None
+    best_level, found, exact, anywhere = 0, [], {}, []
+    for item in catalog:
+        if not item_active(item):
+            continue
+        venues = set(item.get("venues", []))
+        if venues and "pate" not in venues:
+            continue
+        level, same = 0, 0
+        for label in [item["canonical"], *item.get("aliases", [])]:
+            words = match_words(label)
+            if not words or not covers(query, words):
+                continue
+            level = max(level, 2 if covers(words, query) else 1)
+            same = max(same, sum(1 for w in query if w in words))
+        if level > best_level:
+            best_level, found = level, [item]
+        elif level and level == best_level:
+            found.append(item)
+        if level:
+            anywhere.append(item)
+        exact[id(item)] = same
+    # "фисташка малина порция": the closest name has no portion size, a longer one does.
+    if desired_size and found and not any(item_has_size(item, desired_size) for item in found):
+        sized = [item for item in anywhere if item_has_size(item, desired_size)]
+        if sized:
+            found = sized
+    # Several candidates: the original price decides, then the written size, then exact spelling.
+    for keep in (
+        lambda item: original_price is not None and size_price_match(item, original_price),
+        lambda item: bool(desired_size) and item_has_size(item, desired_size),
+    ):
+        if len(found) > 1 and any(keep(item) for item in found):
+            found = [item for item in found if keep(item)]
+    if len(found) > 1:
+        top = max(exact[id(item)] for item in found)
+        found = [item for item in found if exact[id(item)] == top]
+    return found[0] if len(found) == 1 else None
+
+
 def pate_product_name_matches(name, match, catalog):
     # A price/size match alone cannot distinguish two different pastries.
     def words(value):
@@ -869,13 +1015,20 @@ def build_card(store, parsed, catalog, header_discount=None, block_reasons=None,
     desired_size = size or ("порция" if parsed.get("qtyUnit") == "пор" else None)
     if partner_key(store) in NON_CATALOG_PARTNERS:
         catalog = []
-    match, score, ranked = best_match(name_raw, catalog, original_price=orig, desired_size=desired_size, store=store)
     branch = pate_branch(store)
-    uncertain_product = branch and match is not None and not pate_product_name_matches(name_raw, match, catalog)
-    if uncertain_product:
-        match = None
+    pate = is_pate_store(store)
+    if pate:
+        # Fuzzy scores made Pâté cards random (Марсель мини published, макси "ambiguous").
+        match = pate_exact_match(name_raw, catalog, orig, desired_size)
+        score, ranked = (1.0 if match else 0.0), []
+    else:
+        match, score, ranked = best_match(name_raw, catalog, original_price=orig, desired_size=desired_size, store=store)
+    uncertain_product = False
     size_label, size_data = find_size_data(match, size, orig, parsed.get("qtyUnit"))
     catalog_confirmed = bool(match and size_data and orig is not None and size_data.get("price") == orig)
+    if pate and match and size_data is None and len(match.get("sizes", {})) > 1:
+        # The product is known but not its size: publish the partner's wording instead of guessing.
+        match, size_label = None, None
 
     # A weak fuzzy match must never silently replace a new partner product.
     # Keep the original title and publish it as a generic card when price data is complete.
@@ -924,7 +1077,8 @@ def build_card(store, parsed, catalog, header_discount=None, block_reasons=None,
     if match and match.get("sizes") and size_data is None and not catalog_confirmed:
         review_reasons.append("не выбран размер")
     if (
-        ranked
+        match is not None
+        and ranked
         and len(ranked) > 1
         and ranked[0][0] - ranked[1][0] < 0.04
         and not catalog_confirmed
@@ -1019,6 +1173,7 @@ def process(raw_text: str, catalog: list, expiry_days=DEFAULT_EXPIRY_DAYS, defau
             discount_pct=default_discount,
         )
         results.extend(bundle_cards)
+        family = None
         for line_index, line in enumerate(block["lines"]):
             if line_index in consumed:
                 continue
@@ -1032,6 +1187,15 @@ def process(raw_text: str, catalog: list, expiry_days=DEFAULT_EXPIRY_DAYS, defau
             if not parsed_items:
                 continue
             for parsed in parsed_items:
+                if not parsed.get("error") and parsed.get("name"):
+                    words = normalize(parsed["name"]).split()
+                    if words and words[0] in {"с", "со"} and family:
+                        # "Синнабон с маком ..." then "С орехом ..." — the product is still синнабон.
+                        parsed["name"] = f"{family} {parsed['name']}"
+                    elif len(words) > 2 and words[1] in {"с", "со"}:
+                        family = words[0]
+                    else:
+                        family = None
                 if parsed.get("error"):
                     results.append(
                         {

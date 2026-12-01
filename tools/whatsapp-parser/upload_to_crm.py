@@ -18,6 +18,7 @@ result.json — то, что выводит parse_daily.py (можно прос�
 """
 import argparse
 from pate_branches import location_words, pate_branch
+from photo_library import royalty_branch_key
 from publication import publish_product
 from price_safety import price_error
 import json
@@ -137,6 +138,16 @@ def resolve_store_id(store_name_raw, stores, store_aliases):
             candidates = exact
         sid, name = candidates[0]
         return sid, name, 1.0
+    # Royalty has six branches. "royalty" is a substring of every one of them, so a fuzzy
+    # match used to pick whichever branch came first (Сыганак boxes landed in Республика).
+    royalty = royalty_branch_key(target) or royalty_branch_key(store_name_raw)
+    if royalty:
+        same = [(sid, name) for sid, name in candidates if royalty_branch_key(name) == royalty]
+        if len(same) == 1:
+            return same[0][0], same[0][1], 1.0
+        return None, None, 0.0
+    if key in {"royalty", "royalty coffee", "роялти"}:
+        return None, None, 0.0       # brand only: never guess a branch
     sid, sname, score = best_name_match(target, candidates)
     return sid, sname, score
 

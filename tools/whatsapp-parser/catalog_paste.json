@@ -425,7 +425,9 @@
         "price": 9500,
         "image": "set_s_kruassan_sendvichami.jpg"
       }
-    }
+    },
+    "active": false,
+    "inactiveReason": "Путался с обычным круассаном (2026-12-01); вернуть: убрать active=false"
   },
   {
     "canonical": "Фисташковый пирог с малиной",
@@ -925,7 +927,7 @@
     "description": "Слоёное тесто, заварной крем, черника.",
     "sizes": {
       "1шт": {
-        "price": 900,
+        "price": 1200,
         "image": "sloika_chernika.jpg"
       }
     }
@@ -2048,5 +2050,207 @@
     ],
     "source": "В2С 3 халал.pdf",
     "sourceXref": 95
+  },
+  {
+    "canonical": "Синнабон клубничный",
+    "aliases": [
+      "синнабон клубника",
+      "синнабон с клубникой",
+      "клубничный синнабон"
+    ],
+    "description": "",
+    "sizes": {
+      "1шт": {
+        "price": 1600
+      }
+    },
+    "venues": [
+      "pate"
+    ],
+    "source": "Pâté chat prices / Instagram, 2026-12-01"
+  },
+  {
+    "canonical": "Синнабон маковый",
+    "aliases": [
+      "синнабон с маком",
+      "синнабон мак",
+      "маковый синнабон"
+    ],
+    "description": "",
+    "sizes": {
+      "1шт": {
+        "price": 1600
+      }
+    },
+    "venues": [
+      "pate"
+    ],
+    "source": "Pâté chat prices / Instagram, 2026-12-01"
+  },
+  {
+    "canonical": "Синнабон с корицей",
+    "aliases": [
+      "синнабон корица",
+      "синнабон классический",
+      "классический синнабон с корицей"
+    ],
+    "description": "",
+    "sizes": {
+      "1шт": {
+        "price": 1600
+      }
+    },
+    "venues": [
+      "pate"
+    ],
+    "source": "Pâté chat prices / Instagram, 2026-12-01"
+  },
+  {
+    "canonical": "Синнабон шоколадно-ореховый",
+    "aliases": [
+      "синнабон ореховый",
+      "синнабон с орехом",
+      "синнабон орех",
+      "синнабон ореховая"
+    ],
+    "description": "",
+    "sizes": {
+      "1шт": {
+        "price": 1600
+      }
+    },
+    "venues": [
+      "pate"
+    ],
+    "source": "Pâté chat prices / Instagram, 2026-12-01"
+  },
+  {
+    "canonical": "Синнабон черничный",
+    "aliases": [
+      "синнабон черника",
+      "синнабон с черникой"
+    ],
+    "description": "",
+    "sizes": {
+      "1шт": {
+        "price": 1900
+      }
+    },
+    "venues": [
+      "pate"
+    ],
+    "source": "Pâté chat prices / Instagram, 2026-12-01"
+  },
+  {
+    "canonical": "Круассан",
+    "aliases": [
+      "круассан классический",
+      "круассан классика"
+    ],
+    "description": "",
+    "sizes": {
+      "1шт": {
+        "price": 1100
+      }
+    },
+    "venues": [
+      "pate"
+    ],
+    "source": "Pâté chat prices / Instagram, 2026-12-01"
+  },
+  {
+    "canonical": "Марсель",
+    "aliases": [
+      "тарт марсель"
+    ],
+    "description": "",
+    "sizes": {
+      "мини": {
+        "price": 3200
+      },
+      "большой": {
+        "price": 8800
+      }
+    },
+    "venues": [
+      "pate"
+    ],
+    "source": "Pâté chat prices / Instagram, 2026-12-01"
+  },
+  {
+    "canonical": "Бордо",
+    "aliases": [
+      "тарт бордо"
+    ],
+    "description": "",
+    "sizes": {
+      "мини": {
+        "price": 3000
+      },
+      "большой": {
+        "price": 8400
+      }
+    },
+    "venues": [
+      "pate"
+    ],
+    "source": "Pâté chat prices / Instagram, 2026-12-01"
+  },
+  {
+    "canonical": "Версаль",
+    "aliases": [
+      "тарт версаль"
+    ],
+    "description": "",
+    "sizes": {
+      "мини": {
+        "price": 3000
+      },
+      "большой": {
+        "price": 8400
+      }
+    },
+    "venues": [
+      "pate"
+    ],
+    "source": "Pâté chat prices / Instagram, 2026-12-01"
+  },
+  {
+    "canonical": "Мерси папа",
+    "aliases": [
+      "тарт мерси папа"
+    ],
+    "description": "",
+    "sizes": {
+      "мини": {
+        "price": 3300
+      },
+      "большой": {
+        "price": 8400
+      }
+    },
+    "venues": [
+      "pate"
+    ],
+    "source": "Pâté chat prices / Instagram, 2026-12-01"
+  },
+  {
+    "canonical": "Испанский чизкейк Pâté",
+    "aliases": [
+      "испанский чизкейк"
+    ],
+    "description": "",
+    "sizes": {
+      "мини": {
+        "price": 3400
+      },
+      "большой": {
+        "price": 11100
+      }
+    },
+    "venues": [
+      "pate"
+    ],
+    "source": "Pâté chat prices / Instagram, 2026-12-01"
   }
 ]

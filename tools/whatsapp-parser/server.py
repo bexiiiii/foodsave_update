@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 
 from green_api import (
     WebhookStore,
+    branch_from_sender,
     build_publication_reply,
     deduplicate_cards,
     extract_green_api_message,
@@ -453,7 +454,11 @@ class Handler(BaseHTTPRequestHandler):
                             and parsed_store.casefold() == configured_store.casefold()
                         )
                     )
-                    if configured_store and not parsed_store:
+                    sender_branch = branch_from_sender(parsed_store, configured_store, message.get("senderName"))
+                    if sender_branch:
+                        item["storeName"] = sender_branch
+                        is_source_default = False
+                    elif configured_store and not parsed_store:
                         item["storeName"] = configured_store
                     if group_context.get("store_id") and is_source_default:
                         item["storeId"] = group_context["store_id"]
