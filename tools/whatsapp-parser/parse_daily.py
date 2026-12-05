@@ -1111,11 +1111,15 @@ def build_card(store, parsed, catalog, header_discount=None, block_reasons=None,
         image = None
     legacy_preferred = image if image in LEGACY_IMAGE_PATHS and safe_image(IMAGES_DIR, image) else None
     resolved_image = legacy_preferred if legacy_preferred and not is_legacy_general(legacy_preferred) else None
+    photo_venue = "pate" if pate else photo_venue_for_store(store, partner_key(store))
     if not resolved_image:
         resolved_image = select_product_image(
-            apply_name_replacements(name_raw), photo_venue_for_store(store, partner_key(store)), IMAGES_DIR,
+            apply_name_replacements(name_raw), photo_venue, IMAGES_DIR,
             preferred=None if legacy_preferred else image,
         )
+    if not resolved_image and match:
+        # "синнабон с маком" is matched to "Синнабон маковый": its photo is registered under the catalog name.
+        resolved_image = select_product_image(match["canonical"], photo_venue, IMAGES_DIR)
     if not resolved_image:
         resolved_image = select_legacy_named_image(name_raw, _legacy_partner_key(store), IMAGES_DIR)
     if not resolved_image:

@@ -1,7 +1,7 @@
 {
   "sourceArchive": "photos of boxes 3.zip",
   "generatedAt": "2026-10-26T23:16:00.964222+00:00",
-  "total": 576,
+  "total": 586,
   "venues": {
     "altai_dan": {
       "label": "Altai Dan",
@@ -142,7 +142,7 @@
       "sourceGroups": [
         "Pate"
       ],
-      "assets": 84
+      "assets": 89
     },
     "pp_san_sebastyan": {
       "label": "ПП Сан Себастьян",
@@ -218,6 +218,13 @@
       "label": "Zhulduzay",
       "sourceGroups": [
         "Zhulduzay"
+      ],
+      "assets": 5
+    },
+    "summer": {
+      "label": "Summer",
+      "sourceGroups": [
+        "Summer"
       ],
       "assets": 5
     }
@@ -2063,7 +2070,10 @@
       "kind": "product",
       "matchable": true,
       "review": false,
-      "note": "название взято из имени исходного файла"
+      "note": "название взято из имени исходного файла",
+      "aliases": [
+        "Испанский чизкейк Pâté"
+      ]
     },
     {
       "venue": "pate",
@@ -2148,7 +2158,13 @@
       "kind": "product",
       "matchable": true,
       "review": false,
-      "note": "название взято из имени исходного файла"
+      "note": "название взято из имени исходного файла",
+      "aliases": [
+        "Круассан",
+        "Круассан классический",
+        "Круассан классика",
+        "Классик круассан"
+      ]
     },
     {
       "venue": "pate",
@@ -4719,7 +4735,10 @@
       "kind": "product",
       "matchable": true,
       "review": false,
-      "note": "подписанный отдельный кадр позиции"
+      "note": "подписанный отдельный кадр позиции",
+      "aliases": [
+        "Рогалики"
+      ]
     },
     {
       "venue": "tortiki",
@@ -4736,7 +4755,11 @@
       "kind": "product",
       "matchable": true,
       "review": false,
-      "note": "подписанный отдельный кадр позиции"
+      "note": "подписанный отдельный кадр позиции",
+      "aliases": [
+        "Пироженое фисташковый рулет нарезной",
+        "Фисташковый рулет нарезной"
+      ]
     },
     {
       "venue": "tortiki",
@@ -4804,7 +4827,10 @@
       "kind": "product",
       "matchable": true,
       "review": false,
-      "note": "подписанный отдельный кадр позиции"
+      "note": "подписанный отдельный кадр позиции",
+      "aliases": [
+        "Пирожное шоколад банан"
+      ]
     },
     {
       "venue": "tortiki",
@@ -4821,7 +4847,10 @@
       "kind": "product",
       "matchable": true,
       "review": false,
-      "note": "подписанный отдельный кадр позиции"
+      "note": "подписанный отдельный кадр позиции",
+      "aliases": [
+        "Нарезное пирожное карамельная молочная девочка"
+      ]
     },
     {
       "venue": "tortiki",
@@ -4855,7 +4884,10 @@
       "kind": "product",
       "matchable": true,
       "review": false,
-      "note": "подписанный отдельный кадр позиции"
+      "note": "подписанный отдельный кадр позиции",
+      "aliases": [
+        "Нарезное пирожное молочная девочка"
+      ]
     },
     {
       "venue": "tortiki",
@@ -4872,7 +4904,11 @@
       "kind": "product",
       "matchable": true,
       "review": false,
-      "note": "подписанный отдельный кадр позиции"
+      "note": "подписанный отдельный кадр позиции",
+      "aliases": [
+        "Чизкейк классический нью йорк",
+        "Чизкейк нью йорк"
+      ]
     },
     {
       "venue": "tortiki",
@@ -4889,7 +4925,12 @@
       "kind": "product",
       "matchable": true,
       "review": false,
-      "note": "подписанный отдельный кадр позиции"
+      "note": "подписанный отдельный кадр позиции",
+      "aliases": [
+        "Картошка пироженое",
+        "Картошка пирожное",
+        "Пирожное картошка"
+      ]
     },
     {
       "venue": "tortiki",
@@ -4906,7 +4947,10 @@
       "kind": "product",
       "matchable": true,
       "review": false,
-      "note": "подписанный отдельный кадр позиции"
+      "note": "подписанный отдельный кадр позиции",
+      "aliases": [
+        "Медовик пирожное"
+      ]
     },
     {
       "venue": "tortiki",
@@ -4923,7 +4967,11 @@
       "kind": "product",
       "matchable": true,
       "review": false,
-      "note": "подписанный отдельный кадр позиции"
+      "note": "подписанный отдельный кадр позиции",
+      "aliases": [
+        "Наполеон",
+        "Наполеон пирожное"
+      ]
     },
     {
       "venue": "tortiki",
@@ -4957,7 +5005,10 @@
       "kind": "product",
       "matchable": true,
       "review": false,
-      "note": "подписанный отдельный кадр позиции"
+      "note": "подписанный отдельный кадр позиции",
+      "aliases": [
+        "Панини в семгой"
+      ]
     },
     {
       "venue": "tortiki",
@@ -5056,10 +5107,18 @@
       "imageSha256": "5d953314eac91a9d2fa0fc2b0279db59fb446f3a6b161f7515007ce09ab38c7c",
       "normalizedName": "самса с мясом или курицей",
       "path": "tortiki/archive/35_samsa_s_myasom_ili_kuritsej.jpg",
-      "kind": "review",
-      "matchable": false,
-      "review": true,
-      "note": "Тип начинки самсы в исходном каталоге определён неуверенно."
+      "kind": "product",
+      "matchable": true,
+      "review": false,
+      "note": "Ценник на фото подтверждает позицию (проверено 2026-12-05).",
+      "aliases": [
+        "Самса с курицей",
+        "Самса с мясом",
+        "Самса курица/мясо",
+        "Самса курица",
+        "Самса я мясом",
+        "Самса мясо/курица"
+      ]
     },
     {
       "venue": "tortiki",
@@ -5076,7 +5135,10 @@
       "kind": "product",
       "matchable": true,
       "review": false,
-      "note": "подписанный отдельный кадр позиции"
+      "note": "подписанный отдельный кадр позиции",
+      "aliases": [
+        "Сосиске в тесте"
+      ]
     },
     {
       "venue": "tortiki",
@@ -5090,10 +5152,13 @@
       "imageSha256": "361dc1c02b68bb6e683dc9e42dfe89a8f08373ace5768221227184009559d801",
       "normalizedName": "киш с лососем и брокколи",
       "path": "tortiki/archive/37_kish_s_lososem_i_brokkoli.jpg",
-      "kind": "review",
-      "matchable": false,
-      "review": true,
-      "note": "Состав киша определён по виду; нужна сверка с меню."
+      "kind": "product",
+      "matchable": true,
+      "review": false,
+      "note": "Ценник на фото подтверждает позицию (проверено 2026-12-05).",
+      "aliases": [
+        "Киш с лососем"
+      ]
     },
     {
       "venue": "tortiki",
@@ -5110,7 +5175,11 @@
       "kind": "product",
       "matchable": true,
       "review": false,
-      "note": "подписанный отдельный кадр позиции"
+      "note": "подписанный отдельный кадр позиции",
+      "aliases": [
+        "Киш мини",
+        "Киш лорен мини"
+      ]
     },
     {
       "venue": "tortiki",
@@ -5127,7 +5196,10 @@
       "kind": "product",
       "matchable": true,
       "review": false,
-      "note": "подписанный отдельный кадр позиции"
+      "note": "подписанный отдельный кадр позиции",
+      "aliases": [
+        "Мини пицца"
+      ]
     },
     {
       "venue": "tortiki",
@@ -5263,7 +5335,11 @@
       "kind": "product",
       "matchable": true,
       "review": false,
-      "note": "подписанный отдельный кадр позиции"
+      "note": "подписанный отдельный кадр позиции",
+      "aliases": [
+        "Баннофи пай",
+        "Банофи пай"
+      ]
     },
     {
       "venue": "tortiki",
@@ -5280,7 +5356,11 @@
       "kind": "product",
       "matchable": true,
       "review": false,
-      "note": "подписанный отдельный кадр позиции"
+      "note": "подписанный отдельный кадр позиции",
+      "aliases": [
+        "Баннофи пай мини",
+        "Банофи пай мини"
+      ]
     },
     {
       "venue": "tortiki",
@@ -5297,7 +5377,11 @@
       "kind": "product",
       "matchable": true,
       "review": false,
-      "note": "подписанный отдельный кадр позиции"
+      "note": "подписанный отдельный кадр позиции",
+      "aliases": [
+        "Творожный мини",
+        "Творожный пирог мини"
+      ]
     },
     {
       "venue": "tortiki",
@@ -10685,6 +10769,242 @@
       "auditIndex": 447,
       "auditGeneralApproved": true,
       "auditImageSha256": "0fbe5804e632eaa86495e558d2a53e93cff3202ec4871ccb136c486c1de51f59"
+    },
+    {
+      "venue": "pate",
+      "venueLabel": "Pate",
+      "sourceGroup": "Telegram-чат Томирис, 2026-12",
+      "sourceDirectory": "chatphotos",
+      "sourcePath": "synnabon/Синнабон с максом.png",
+      "sourceName": "Синнабон с маком",
+      "sourceSha256": "9d4ee4c85f2ed26edf468a5083094ba8db2cde9f2442f825ef8875150a097aa7",
+      "sourceBytes": 72906,
+      "imageSha256": "9cb6a9922d9981d07328ee86e1f45c54db050f51a622f27bc8bcf501a4fbfd16",
+      "normalizedName": "sinnabon s makom",
+      "path": "pate/archive/sinnabon_s_makom.jpg",
+      "kind": "product",
+      "matchable": true,
+      "review": false,
+      "aliases": [
+        "Синнабон маковый",
+        "Синнабон маком",
+        "Синнабон мак",
+        "Маковый синнабон"
+      ],
+      "note": "Фото с подписью от Томирис (Telegram, декабрь 2026).",
+      "catalogCanonical": "Синнабон маковый",
+      "catalogMatch": "exact"
+    },
+    {
+      "venue": "pate",
+      "venueLabel": "Pate",
+      "sourceGroup": "Telegram-чат Томирис, 2026-12",
+      "sourceDirectory": "chatphotos",
+      "sourcePath": "synnabon/СИннабон с орехом.png",
+      "sourceName": "Синнабон с орехом",
+      "sourceSha256": "de5026b3f8e852021398563ff31fd946564ce889a2d278768d711c98e6786604",
+      "sourceBytes": 68165,
+      "imageSha256": "caceec91c7575444678e69a8b4233af0c8bc691a662c93dab63ae1531541fa9c",
+      "normalizedName": "sinnabon s orekhom",
+      "path": "pate/archive/sinnabon_s_orekhom.jpg",
+      "kind": "product",
+      "matchable": true,
+      "review": false,
+      "aliases": [
+        "Синнабон шоколадно-ореховый",
+        "Синнабон ореховый",
+        "Синнабон ореховая",
+        "Синнабон орех"
+      ],
+      "note": "Фото с подписью от Томирис (Telegram, декабрь 2026).",
+      "catalogCanonical": "Синнабон шоколадно-ореховый",
+      "catalogMatch": "exact"
+    },
+    {
+      "venue": "pate",
+      "venueLabel": "Pate",
+      "sourceGroup": "Telegram-чат Томирис, 2026-12",
+      "sourceDirectory": "chatphotos",
+      "sourcePath": "synnabon/Синнабон с черникой.png",
+      "sourceName": "Синнабон с черникой",
+      "sourceSha256": "568a4036dafa8f4f74c8c6fc0bbd5e66962422abf29563c32f3e26188bcf617c",
+      "sourceBytes": 66750,
+      "imageSha256": "17ce5c0c3968025ae972a2463377e47b87285cdf23ec9b1cb473e674ad0f5a86",
+      "normalizedName": "sinnabon s chernikoj",
+      "path": "pate/archive/sinnabon_s_chernikoj.jpg",
+      "kind": "product",
+      "matchable": true,
+      "review": false,
+      "aliases": [
+        "Синнабон черничный",
+        "Синнабон черника",
+        "Синнабон черникой"
+      ],
+      "note": "Фото с подписью от Томирис (Telegram, декабрь 2026).",
+      "catalogCanonical": "Синнабон черничный",
+      "catalogMatch": "exact"
+    },
+    {
+      "venue": "pate",
+      "venueLabel": "Pate",
+      "sourceGroup": "Telegram-чат Томирис, 2026-12",
+      "sourceDirectory": "chatphotos",
+      "sourcePath": "synnabon/Синнабон с корицей.png",
+      "sourceName": "Синнабон с корицей",
+      "sourceSha256": "b11b1aedad43a16f914d07b349ef2fe09007ad9f1cd142215cb0d941863bc80d",
+      "sourceBytes": 61810,
+      "imageSha256": "c1f9bd9a01678c48225d7cc15b8d0b8b430abf2d6c4a976a919c4dce4eadbf23",
+      "normalizedName": "sinnabon s koritsej",
+      "path": "pate/archive/sinnabon_s_koritsej.jpg",
+      "kind": "product",
+      "matchable": true,
+      "review": false,
+      "aliases": [
+        "Синнабон корицей",
+        "Синнабон корица",
+        "Синнабон классический"
+      ],
+      "note": "Фото с подписью от Томирис (Telegram, декабрь 2026).",
+      "catalogCanonical": "Синнабон с корицей",
+      "catalogMatch": "exact"
+    },
+    {
+      "venue": "pate",
+      "venueLabel": "Pate",
+      "sourceGroup": "Telegram-чат Томирис, 2026-12",
+      "sourceDirectory": "chatphotos",
+      "sourcePath": "synnabon/Синнабон с клубникой.png",
+      "sourceName": "Синнабон с клубникой",
+      "sourceSha256": "1c2a550363ad48aed977fc965e4a27187cd9f91090ecf5f2f6c11c8f2cc03f23",
+      "sourceBytes": 61949,
+      "imageSha256": "065d3a4e8600a5504752e64b11a3512cb4f15353c2fa3e82bf701172fc261f56",
+      "normalizedName": "sinnabon s klubnikoj",
+      "path": "pate/archive/sinnabon_s_klubnikoj.jpg",
+      "kind": "product",
+      "matchable": true,
+      "review": false,
+      "aliases": [
+        "Синнабон клубничный",
+        "Синнабон клубника",
+        "Клубничный синнабон"
+      ],
+      "note": "Фото с подписью от Томирис (Telegram, декабрь 2026).",
+      "catalogCanonical": "Синнабон клубничный",
+      "catalogMatch": "exact"
+    },
+    {
+      "venue": "summer",
+      "venueLabel": "Summer",
+      "sourceGroup": "Telegram-чат Томирис, 2026-12",
+      "sourceDirectory": "chatphotos",
+      "sourcePath": "Summer фотки/Торт Spicy cherry 🍒 .jpeg",
+      "sourceName": "Торт Spicy cherry",
+      "sourceSha256": "d8ceaaddb296a3e88c5b73e9635a9c0fda7e2ccdbde09ca642f9756389979da4",
+      "sourceBytes": 97531,
+      "imageSha256": "06df287845ff5f8a30ba6839fc207d8c95f7009290e3d0546d4a4f369d028bb4",
+      "normalizedName": "tort spicy cherry",
+      "path": "summer/archive/tort_spicy_cherry.jpg",
+      "kind": "product",
+      "matchable": true,
+      "review": false,
+      "aliases": [
+        "Spicy cherry торт",
+        "Спайси черри торт",
+        "Торт спайси черри",
+        "Spicy cherry"
+      ],
+      "note": "Фото с подписью от Томирис (Telegram, декабрь 2026)."
+    },
+    {
+      "venue": "summer",
+      "venueLabel": "Summer",
+      "sourceGroup": "Telegram-чат Томирис, 2026-12",
+      "sourceDirectory": "chatphotos",
+      "sourcePath": "Summer фотки/Меренговый рулет с малиной.jpeg",
+      "sourceName": "Меренговый рулет с малиной",
+      "sourceSha256": "8b6fe4921fc5cd285667e304668b872e052b46a70c7b7078a56b38afabe56f5b",
+      "sourceBytes": 209173,
+      "imageSha256": "bc5a609a60b17e7908fa7ca64a3369c018d248db61802f0c20a2a86464e6d1da",
+      "normalizedName": "merengovyj rulet s malinoj",
+      "path": "summer/archive/merengovyj_rulet_s_malinoj.jpg",
+      "kind": "product",
+      "matchable": true,
+      "review": false,
+      "aliases": [
+        "Меренговый рулет с малиной целый",
+        "Меренговый рулет"
+      ],
+      "note": "Фото с подписью от Томирис (Telegram, декабрь 2026)."
+    },
+    {
+      "venue": "summer",
+      "venueLabel": "Summer",
+      "sourceGroup": "Telegram-чат Томирис, 2026-12",
+      "sourceDirectory": "chatphotos",
+      "sourcePath": "Summer фотки/Кексы ваниль-матча-шоколад.jpeg",
+      "sourceName": "Кексы ваниль-матча-шоколад",
+      "sourceSha256": "1c019abcc9c9eb97d5f7c0a2eaa2d2ad11d566355e635421daa58764820bddae",
+      "sourceBytes": 120400,
+      "imageSha256": "810199a5075cff1427869fc65c42c097236071249f47bb7f89832bd3c1760e4a",
+      "normalizedName": "keksy vanil matcha shokolad",
+      "path": "summer/archive/keksy_vanil_matcha_shokolad.jpg",
+      "kind": "product",
+      "matchable": true,
+      "review": false,
+      "aliases": [
+        "Кексы матча-ваниль-шоколад",
+        "Кексы матча-ваниль-шоколад кусочками",
+        "Кекс ваниль-матча-шоколад"
+      ],
+      "note": "Фото с подписью от Томирис (Telegram, декабрь 2026)."
+    },
+    {
+      "venue": "summer",
+      "venueLabel": "Summer",
+      "sourceGroup": "Telegram-чат Томирис, 2026-12",
+      "sourceDirectory": "chatphotos",
+      "sourcePath": "Summer фотки/Шу карамель и шу мак.jpeg",
+      "sourceName": "Шу карамель и шу мак",
+      "sourceSha256": "d3e669e8948a055bb13a206be79306aeba87c04111ce363c7660caddbfc90df0",
+      "sourceBytes": 145528,
+      "imageSha256": "ad3dbb63a3311723c695220bdee897c831d00cdbd43270d94e8863347bca5e6d",
+      "normalizedName": "shu karamel i shu mak",
+      "path": "summer/archive/shu_karamel_i_shu_mak.jpg",
+      "kind": "product",
+      "matchable": true,
+      "review": false,
+      "aliases": [
+        "Шу карамельный",
+        "Шу карамель",
+        "Шу мак",
+        "Шу с маком"
+      ],
+      "note": "Фото с подписью от Томирис (Telegram, декабрь 2026)."
+    },
+    {
+      "venue": "summer",
+      "venueLabel": "Summer",
+      "sourceGroup": "Telegram-чат Томирис, 2026-12",
+      "sourceDirectory": "chatphotos",
+      "sourcePath": "Summer фотки/Мини баннофипай.jpeg",
+      "sourceName": "Мини баннофипай",
+      "sourceSha256": "33cb69d199bc2473028bdbf9d0681282598d2a22e748999ea9e48c6e0f5c2243",
+      "sourceBytes": 147179,
+      "imageSha256": "b9e103b5aa9249e838518f73a7e8ca6b7423370b2f551e6f82938b9d8ec95ff4",
+      "normalizedName": "mini bannofipaj",
+      "path": "summer/archive/mini_bannofipaj.jpg",
+      "kind": "product",
+      "matchable": true,
+      "review": false,
+      "aliases": [
+        "Мини тарт баннофипай",
+        "Мини банофипай",
+        "Мини тарталетка баноффипай",
+        "Баннофипай",
+        "Банофипай",
+        "Банофипай мини"
+      ],
+      "note": "Фото с подписью от Томирис (Telegram, декабрь 2026)."
     }
   ],
   "sourceDirectory": "/home/shindenis/Documents/FoodSave/photos of boxes",
