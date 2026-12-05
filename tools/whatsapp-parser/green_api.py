@@ -61,8 +61,20 @@ def extract_green_api_message(payload):
             "caption": caption,
         }
 
+    reply_text = quoted_text = None
+    if type_message == "quotedMessage":
+        # A reply to an earlier message: kept apart from "text", so replies never create products;
+        # only the stop handler reads them ("Версаль стоп" as a reply to the partner's list).
+        extended = message_data.get("extendedTextMessageData") or {}
+        quoted = message_data.get("quotedMessage") or {}
+        reply_text = (extended.get("text") or "").strip() or None
+        quoted_text = (quoted.get("textMessage") or quoted.get("caption")
+                       or (quoted.get("textMessageData") or {}).get("textMessage") or "").strip() or None
+
     return {
         "typeWebhook": payload.get("typeWebhook"),
+        "replyText": reply_text,
+        "quotedText": quoted_text,
         "idMessage": payload.get("idMessage"),
         "timestamp": payload.get("timestamp"),
         "chatId": sender_data.get("chatId"),

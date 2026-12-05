@@ -30,6 +30,7 @@ from price_safety import price_error
 from publication import publish_product
 from pate_branches import pate_branch, photo_matches_branch
 from upload_to_crm import CrmClient, resolve_store_id
+from stop_handler import handle_stop, remember_sender_store, stop_names
 
 
 ROOT = Path(__file__).resolve().parent
@@ -475,6 +476,9 @@ class Handler(BaseHTTPRequestHandler):
                 if download_url and is_photo and len(items) == 1 and not items[0].get("error"):
                     items[0]["images"] = [download_url]
                 items, duplicates = deduplicate_cards(items)
+                stored = next((i.get("storeName") for i in items if i.get("storeName") and not i.get("error")), None)
+                if stored:
+                    remember_sender_store(DATA_DIR, message.get("sender"), stored)
                 result["parse"] = summarize_items(items)
                 result["items"] = items
                 if duplicates:
@@ -496,6 +500,13 @@ class Handler(BaseHTTPRequestHandler):
                 result["parse"] = {"total": 0, "ok": 0, "review": 0, "stores": 0}
                 result["note"] = "no text/caption to parse"
 
+            stop_text = message.get("replyText") if not text else (text if not result.get("items") else None)
+            if stop_text and stop_names(stop_text) is not None:
+                try:
+                    result["stop"] = self.handle_stop_message(cfg, message, stop_text, dry_run)
+                except Exception as exc:      # a stop failure must not break list publishing
+                    result["stop"] = {"error": str(exc)[:300]}
+
             store.append({"handlerStartedAt": handler_started_at, "message": message, "result": result})
             return self.send_json(result)
         except Exception as exc:
@@ -507,6 +518,20 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             if claimed_message_id:
                 WebhookStore(WEBHOOK_LOG_PATH).release(claimed_message_id)
+
+    def handle_stop_message(self, cfg, message, stop_text, dry_run):
+        group_context = group_defaults_for_message(cfg, message.get("chatName"), message.get("chatId"), message.get("sender"))
+        client = CrmClient(cfg["base_url"], cfg["email"], cfg["password"])
+        client.login()
+        outcome = handle_stop(
+            text=stop_text, quoted_text=message.get("quotedText"), sender=message.get("sender"),
+            sender_name=message.get("senderName"), configured_store=group_context.get("store"),
+            client=client, stores=client.get_stores(), store_aliases=cfg.get("store_aliases", {}),
+            journal=DATA_DIR / "published_cards.jsonl", data_dir=DATA_DIR, dry_run=dry_run,
+        )
+        if outcome and outcome.get("reply"):
+            outcome["sent"] = send_green_api_message(cfg, message.get("chatId"), outcome["reply"])
+        return outcome
 
     def read_json(self):
         try:
