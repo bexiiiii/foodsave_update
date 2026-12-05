@@ -89,8 +89,10 @@ public class OrderController {
     }
 
     @PutMapping("/{id}/status")
-    // @RequirePermission(Permission.ORDER_UPDATE)
+    @org.springframework.security.access.prepost.PreAuthorize(
+            "hasRole('STORE_OWNER') or hasRole('STORE_MANAGER') or hasRole('SUPER_ADMIN')")
     public ResponseEntity<OrderDTO> updateOrderStatus(@PathVariable Long id, @RequestBody Object payload) {
+        orderService.requireCanManageOrder(id);            // and only for an order of their own store
         if (payload instanceof String rawStatus) {
             return ResponseEntity.ok(orderService.updateOrderStatus(id, OrderStatus.valueOf(rawStatus.replace("\"", ""))));
         }

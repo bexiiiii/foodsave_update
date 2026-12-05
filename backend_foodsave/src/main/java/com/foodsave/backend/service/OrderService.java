@@ -49,6 +49,7 @@ import jakarta.persistence.EntityNotFoundException;
 public class OrderService {
 
     private final OrderRepository orderRepository;
+    private final com.foodsave.backend.security.AuthorizationService authorizationService;
     private final ProductRepository productRepository;
     private final ProductService productService;
     private final SecurityUtils securityUtils;
@@ -432,6 +433,14 @@ public class OrderService {
             @CacheEvict(value = "userOrders", allEntries = true),
             @CacheEvict(value = "storeOrders", allEntries = true)
     })
+    /** Only a super admin or the owner/manager of the order's store may change its status. */
+    @Transactional(readOnly = true)
+    public void requireCanManageOrder(Long id) {
+        Order order = orderRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found with id: " + id));
+        authorizationService.requireCanManageStore(order.getStore() == null ? null : order.getStore().getId());
+    }
+
     public OrderDTO updateOrderStatus(Long id, OrderStatus status) {
         com.foodsave.backend.domain.enums.ReservationCancellationReason reason = switch (status) {
             case CANCELLED, CANCELLED_BY_USER, CANCELLED_BY_PARTNER, EXPIRED, NO_SHOW, REJECTED ->
