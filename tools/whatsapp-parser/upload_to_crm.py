@@ -123,6 +123,11 @@ def best_name_match(target, candidates_with_names):
     return best
 
 
+def is_royalty_store(name):
+    low = (name or "").lower()
+    return "royalty" in low or "роялти" in low
+
+
 def resolve_store_id(store_name_raw, stores, store_aliases):
     key = store_name_raw.lower().strip()
     alias = store_aliases.get(key)
@@ -142,7 +147,10 @@ def resolve_store_id(store_name_raw, stores, store_aliases):
     # match used to pick whichever branch came first (Сыганак boxes landed in Республика).
     royalty = royalty_branch_key(target) or royalty_branch_key(store_name_raw)
     if royalty:
-        same = [(sid, name) for sid, name in candidates if royalty_branch_key(name) == royalty]
+        # only Royalty's own stores: "Сыганак" and "Жаннур" also name other venues
+        # ("Oй" by eat&feat -Сыганак, KULINAR&CA | ТРЦ Жаннур), which made the match ambiguous
+        same = [(sid, name) for sid, name in candidates
+                if royalty_branch_key(name) == royalty and is_royalty_store(name)]
         if len(same) == 1:
             return same[0][0], same[0][1], 1.0
         return None, None, 0.0

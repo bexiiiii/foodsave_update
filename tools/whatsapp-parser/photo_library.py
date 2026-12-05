@@ -244,7 +244,7 @@ def royalty_branch_key(value):
         "zhannur": ("Жаннур", "Абая"),
         "aruzhan": ("Аружан",),
         "sembinova": ("Сембинова",),
-        "zhienkulova": ("Шары Жиенкулова", "Жиенкулова"),
+        "zhienkulova": ("Шары Жиенкулова", "Жиенкулова", "Жиенкуловой", "Шары Жиенкуловой"),
     }
     matches = {branch for branch, aliases in families.items()
                if any(re.search(r"(?:^| )" + re.escape(name_key(alias)) + r"(?: |$)", text)
