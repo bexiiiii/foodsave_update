@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { MapPin } from "lucide-react";
+import { ChevronRight, LocateFixed } from "lucide-react";
 import BackButton from "../../components/BackButton";
 import ProductAvailabilityBadge from "../../components/ProductAvailabilityBadge";
 import { useTelegram } from "../../hooks/useTelegram";
@@ -73,29 +73,35 @@ export default function NearbyPage() {
       </div>
 
       {status === "no-location" && (
-        <div className="px-4 mt-8 text-center">
-          <p className="text-sm text-black/60 font-inter">{t("nearbyNeedLocation")}</p>
+        <div className="px-4 mt-6">
           <button
             type="button"
             onClick={askLocation}
-            className="mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-[#4CAD73] px-5 text-sm font-bold text-white font-inter"
+            className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-black/[0.06] bg-white px-4 py-3 text-left text-[#1B2A22] font-inter"
           >
-            <MapPin className="h-4 w-4" />
-            {t("nearbyShareLocation")}
+            <LocateFixed aria-hidden="true" className="h-5 w-5 shrink-0 text-[#367e53]" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">{t("nearbyShareLocation")}</span>
+              <span className="block text-xs text-black/60">{t("nearbyNeedLocation")}</span>
+            </span>
+            <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-black/45" />
           </button>
         </div>
       )}
 
       {status === "loading" && (
-        <div className="px-4 mt-6 grid grid-cols-2 gap-4">
+        <div className="px-4 mt-6 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
           {[0, 1, 2, 3].map((key) => (
-            <div key={key} className="aspect-square animate-pulse rounded-2xl bg-gray-100" />
+            <div key={key}>
+              <div className="aspect-square animate-pulse rounded-2xl bg-black/5" />
+              <div className="mt-2 h-4 w-3/4 animate-pulse rounded bg-black/5" />
+            </div>
           ))}
         </div>
       )}
 
       {status === "ready" && products.length === 0 && (
-        <p className="px-4 mt-8 text-center text-sm text-black/60 font-inter">
+        <p className="px-4 mt-8 text-center text-sm text-black/50 font-inter">
           {t("nearbyEmpty").replace("{km}", String(NEARBY_RADIUS_KM))}
         </p>
       )}
@@ -104,29 +110,39 @@ export default function NearbyPage() {
         <div className="px-4 mt-6 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
           {products.map((product) => {
             const distance = location ? formatDistance(distanceKm(location, product)) : null;
+            const hasDiscount = Boolean(product.discountPercentage && product.discountPercentage > 0);
             return (
-              <Link key={product.id} href={`/details/${product.id}`} className="block">
-                <div className="relative aspect-square overflow-hidden rounded-2xl bg-gray-100 p-3">
+              <Link key={product.id} href={`/details/${product.id}`} className="block hover:scale-105 transition-transform duration-200">
+                <div className="bg-gray-100 rounded-2xl p-3 aspect-square relative overflow-hidden">
                   {product.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={product.imageUrl} alt={product.name} className="h-full w-full rounded-xl object-cover" />
+                    <img src={product.imageUrl} alt={product.name} className="w-full h-full object-cover rounded-xl" />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center rounded-xl bg-[#4CAD73]">
-                      <span className="text-xl font-bold text-white font-inter">FS</span>
+                    <div className="w-full h-full bg-[#4CAD73] rounded-xl flex items-center justify-center">
+                      <span className="text-white text-xl font-bold font-inter">FS</span>
                     </div>
                   )}
-                  {distance && (
-                    <span className="absolute left-2 top-2 rounded-lg bg-white/90 px-2 py-1 text-xs font-bold text-[#4CAD73] font-inter">
-                      {distance}
-                    </span>
+                  {hasDiscount && (
+                    <div className="absolute top-2 left-2 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-lg font-inter">
+                      -{product.discountPercentage}%
+                    </div>
                   )}
                   <ProductAvailabilityBadge product={product} />
                 </div>
-                <p className="mt-2 text-sm font-medium text-black line-clamp-2 font-inter">{product.name}</p>
-                {product.storeName && <p className="text-xs text-black/50 font-inter">{product.storeName}</p>}
-                <p className="mt-1 text-base font-bold text-black font-inter">
-                  {formatPrice(product.price || product.discountedPrice || product.originalPrice)}
-                </p>
+                <div className="mt-2">
+                  <p className="text-sm font-medium text-black font-inter line-clamp-2">{product.name}</p>
+                  <div className="flex items-center gap-2 mt-1">
+                    <p className="text-base font-bold text-black font-inter">
+                      {formatPrice(product.price || product.discountedPrice || product.originalPrice)}
+                    </p>
+                    {hasDiscount && (
+                      <p className="text-sm text-black/50 line-through font-inter">{formatPrice(product.originalPrice)}</p>
+                    )}
+                  </div>
+                  <p className="text-xs text-black/50 font-inter mt-1">
+                    {[product.storeName, distance].filter(Boolean).join(" · ")}
+                  </p>
+                </div>
               </Link>
             );
           })}

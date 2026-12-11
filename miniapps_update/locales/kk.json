@@ -112,10 +112,10 @@
   "nearbyGone": "Бұл бокс енді қолжетімсіз.",
   "nearbyCatalog": "Басқа бокстарды көру",
   "productDetailsTitle": "Өнім туралы",
-  "nearbyBannerTitle": "Жаныңызда {count} бокс бар",
-  "nearbyBannerSubtitle": "{km} км радиуста — көру үшін басыңыз",
+  "nearbyBannerTitle": "Жақын бокстар · {count}",
+  "nearbyBannerSubtitle": "Сізден {km} км шегінде",
   "nearbyPageTitle": "Жақын маңдағы бокстар",
-  "nearbyNeedLocation": "Орналасқан жеріңізбен бөліссеңіз, жақын маңдағы бокстарды көрсетеміз.",
-  "nearbyShareLocation": "Орналасқан жермен бөлісу",
-  "nearbyEmpty": "{km} км радиуста қазір бокс жоқ."
+  "nearbyNeedLocation": "2 км шегіндегі бокстарды көрсетеміз",
+  "nearbyShareLocation": "Жақын бокстарды көрсету",
+  "nearbyEmpty": "Жақын маңда әзірге бокс жоқ"
 }

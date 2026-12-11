@@ -112,10 +112,10 @@
   "nearbyGone": "This box is no longer available.",
   "nearbyCatalog": "See other boxes",
   "productDetailsTitle": "Product details",
-  "nearbyBannerTitle": "{count} boxes near you",
-  "nearbyBannerSubtitle": "Within {km} km — tap to see them",
+  "nearbyBannerTitle": "Boxes nearby · {count}",
+  "nearbyBannerSubtitle": "Within {km} km of you",
   "nearbyPageTitle": "Boxes nearby",
-  "nearbyNeedLocation": "Share your location and we'll show boxes nearby.",
-  "nearbyShareLocation": "Share location",
-  "nearbyEmpty": "No boxes within {km} km right now."
+  "nearbyNeedLocation": "We'll show boxes within 2 km",
+  "nearbyShareLocation": "Show boxes nearby",
+  "nearbyEmpty": "No boxes nearby yet"
 }

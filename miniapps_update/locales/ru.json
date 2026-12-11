@@ -112,10 +112,10 @@
   "nearbyGone": "Этого бокса уже нет в наличии.",
   "nearbyCatalog": "Посмотреть другие боксы",
   "productDetailsTitle": "Детали продукта",
-  "nearbyBannerTitle": "Боксов рядом с вами: {count}",
-  "nearbyBannerSubtitle": "В радиусе {km} км — нажмите, чтобы посмотреть",
+  "nearbyBannerTitle": "Боксы рядом · {count}",
+  "nearbyBannerSubtitle": "В пределах {km} км от вас",
   "nearbyPageTitle": "Боксы рядом",
-  "nearbyNeedLocation": "Покажем боксы рядом, когда вы поделитесь местоположением.",
-  "nearbyShareLocation": "Поделиться местоположением",
-  "nearbyEmpty": "В радиусе {km} км сейчас нет боксов."
+  "nearbyNeedLocation": "Покажем боксы в пределах 2 км",
+  "nearbyShareLocation": "Показать боксы рядом",
+  "nearbyEmpty": "Рядом пока нет боксов"
 }

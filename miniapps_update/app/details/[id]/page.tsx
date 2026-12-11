@@ -500,20 +500,17 @@ export default function ProductDetailsPage() {
 
       {showDecisionHelpPrompt && (
         <div className="sticky top-2 z-30 px-4 mt-4">
-          <div className="rounded-2xl border border-[#4CAD73]/20 bg-[#F1FAF4] p-3 shadow-sm">
-            <div className="flex items-start gap-3">
-              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#4CAD73]">
-                <HelpCircle className="h-5 w-5" />
-              </div>
+          <div className="flex min-h-14 items-center gap-3 rounded-2xl border border-black/[0.06] bg-white px-4 py-3 text-[#1B2A22] shadow-[0_8px_24px_rgba(20,45,24,0.08)]">
+              <HelpCircle aria-hidden="true" className="h-5 w-5 shrink-0 text-[#367e53]" />
               <button
                 type="button"
                 onClick={openDecisionHelp}
                 className="min-w-0 flex-1 text-left"
               >
-                <p className="text-sm font-bold text-black font-inter">{t("decisionHelpTitle")}</p>
-                <p className="mt-0.5 text-xs font-medium leading-relaxed text-black/55 font-inter">
+                <span className="block text-sm font-semibold font-inter">{t("decisionHelpTitle")}</span>
+                <span className="block text-xs text-black/60 font-inter">
                   {t("decisionHelpDescription")}
-                </p>
+                </span>
               </button>
               <button
                 type="button"
@@ -531,11 +528,10 @@ export default function ProductDetailsPage() {
                     idempotencyKey: `decision-help-dismissed-${getPersonalizationSessionId()}`,
                   });
                 }}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white text-black/35"
+                className="-mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-black/45 active:bg-black/5"
               >
                 <X className="h-4 w-4" />
               </button>
-            </div>
           </div>
         </div>
       )}

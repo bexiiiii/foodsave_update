@@ -525,22 +525,21 @@ export default function HomePage() {
         {nearbyCount !== null && nearbyCount > 0 && (
           <Link
             href="/nearby"
-            className="mb-4 flex items-center gap-3 rounded-2xl border border-[#4CAD73]/20 bg-[#F1FAF4] px-4 py-3 shadow-sm transition-transform active:scale-[0.98] font-inter"
+            className="mb-4 flex min-h-14 items-center gap-3 rounded-2xl border border-black/[0.06] bg-white px-4 py-3 text-left text-[#1B2A22] font-inter"
           >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#4CAD73]">
-              <MapPin className="h-5 w-5" />
-            </span>
+            <MapPin aria-hidden="true" className="h-5 w-5 shrink-0 text-[#367e53]" />
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-bold text-black">
+              <span className="block text-sm font-semibold">
                 {t("nearbyBannerTitle").replace("{count}", String(nearbyCount))}
               </span>
-              <span className="block text-xs font-medium text-black/55">
+              <span className="block text-xs text-black/60">
                 {t("nearbyBannerSubtitle").replace("{km}", String(NEARBY_RADIUS_KM))}
               </span>
             </span>
-            <ChevronRight className="h-5 w-5 shrink-0 text-black/35" />
+            <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-black/45" />
           </Link>
         )}
+
         <div className="fs-map-preview relative h-36 overflow-hidden rounded-3xl bg-[#f5f7f4] shadow-[0_8px_24px_rgba(20,45,24,0.08)] md:h-64 lg:h-72">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/map/map.png" alt="" className="absolute inset-0 h-full w-full object-cover" />
