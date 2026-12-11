@@ -286,7 +286,9 @@ def strip_annotation_tail(line: str) -> str:
     return line
 
 
-def parse_store_header(line: str):
+def parse_store_header(line: str, allow_discount_only=True):
+    """allow_discount_only=False: a line like "Заморозка скидкой 20%" is not a new store.
+    Inside a store block it only names a discount group (see parse_lines)."""
     raw = line.strip()
     if not raw:
         return None
@@ -314,9 +316,18 @@ def parse_store_header(line: str):
     pate_header = re.fullmatch(r"пате(?: [а-яa-z]+)*(?: \d{1,3}[а-яa-z]?)?", normalized)
     if tokens & (STORE_WORDS - {"пате", "толе", "би", "туран"}) or pate_header or normalized in photo_labels or normalized == "libre":
         return normalized, discount
-    if discount is not None and normalized and not re.search(r"\d", normalized):
+    if allow_discount_only and discount is not None and normalized and not re.search(r"\d", normalized):
         return normalized, discount
     return None
+
+
+def discount_group_header(line: str):
+    """Discount of a line like "безглютеновых полуфабрикатов скидкой 20%", else None.
+    Such a line under "Пате Бухар жырау" is a group of the same store, not a store."""
+    if parse_store_header(line, allow_discount_only=False):
+        return None
+    header = parse_store_header(line)
+    return header[1] if header else None
 
 
 def parse_lines(raw_text: str, default_store=None):
@@ -347,7 +358,14 @@ def parse_lines(raw_text: str, default_store=None):
         if re.match(r'^[-=_*]{3,}\s*$', line):
             continue
 
-        header = parse_store_header(line)
+        header = parse_store_header(line, allow_discount_only=current_store is None)
+        group_discount = discount_group_header(line) if current_store is not None and not header else None
+        if group_discount is not None:
+            # Same store, new discount group: earlier lines keep their own discount.
+            flush()
+            current_discount = group_discount
+            current_lines = []
+            continue
         if header:
             if not current_lines and header == (current_store, current_discount) and current_store in seen_store_headers:
                 continue
