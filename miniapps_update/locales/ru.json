@@ -115,7 +115,9 @@
   "nearbyBannerTitle": "Боксы рядом · {count}",
   "nearbyBannerSubtitle": "В пределах {km} км от вас",
   "nearbyPageTitle": "Боксы рядом",
-  "nearbyNeedLocation": "Покажем боксы в пределах 2 км",
+  "nearbyNeedLocation": "Покажем боксы в пределах {km} км",
   "nearbyShareLocation": "Показать боксы рядом",
-  "nearbyEmpty": "Рядом пока нет боксов"
+  "nearbyEmpty": "Рядом пока нет боксов",
+  "unitMeters": "м",
+  "unitKilometers": "км"
 }

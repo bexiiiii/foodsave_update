@@ -365,6 +365,8 @@ export default function ProductDetailsPage() {
   useEffect(() => {
     // Count the prompt as shown only once the page itself is on screen (not the loading skeleton).
     if (!decisionHelpQueued || isLoading || !product || !canShowDecisionHelpPrompt()) return;
+    // This page shows only «бокс недоступен» for such products: wait for a page that draws the prompt.
+    if (!isProductDisplayableInMiniApp(product)) return;
     markDecisionHelpPromptShown();
     setShowDecisionHelpPrompt(true);
     setDecisionHelpQueued(null);
@@ -455,14 +457,15 @@ export default function ProductDetailsPage() {
   const productImages = resolveProductImages(product).filter(image => !brokenImageUrls.includes(image.url));
   const canReserve = canReserveProduct(product);
   const availabilityLabel = t("boxReserved");
-  const activeImage = productImages[Math.min(activeImageIndex, Math.max(productImages.length - 1, 0))] || null;
+  const shownImageIndex = Math.min(activeImageIndex, Math.max(productImages.length - 1, 0));
+  const activeImage = productImages[shownImageIndex] || null;
   const hasMultipleImages = productImages.length > 1;
   const availableGalleryTypes = galleryTypes.filter(type => productImages.some(image => image.type === type));
   const showPreviousImage = () => {
-    setActiveImageIndex((current) => (current === 0 ? productImages.length - 1 : current - 1));
+    setActiveImageIndex(shownImageIndex === 0 ? productImages.length - 1 : shownImageIndex - 1);
   };
   const showNextImage = () => {
-    setActiveImageIndex((current) => (current + 1) % productImages.length);
+    setActiveImageIndex((shownImageIndex + 1) % productImages.length);
   };
   const selectGalleryType = (type: ProductImageType) => {
     const imageIndex = productImages.findIndex(image => image.type === type);
@@ -601,7 +604,7 @@ export default function ProductDetailsPage() {
                 <ChevronRight className="h-5 w-5" />
               </button>
               <div className="absolute bottom-4 right-4 rounded-full bg-black/55 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
-                {activeImageIndex + 1}/{productImages.length}
+                {shownImageIndex + 1}/{productImages.length}
               </div>
             </>
           )}
@@ -639,7 +642,7 @@ export default function ProductDetailsPage() {
                 type="button"
                 onClick={() => setActiveImageIndex(index)}
                 className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border-2 bg-gray-100 transition ${
-                  activeImageIndex === index ? "border-[#4CAD73]" : "border-transparent"
+                  shownImageIndex === index ? "border-[#4CAD73]" : "border-transparent"
                 }`}
                 aria-label={`Открыть фото ${index + 1}`}
               >

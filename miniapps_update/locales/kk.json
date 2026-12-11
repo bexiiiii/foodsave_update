@@ -115,7 +115,9 @@
   "nearbyBannerTitle": "Жақын бокстар · {count}",
   "nearbyBannerSubtitle": "Сізден {km} км шегінде",
   "nearbyPageTitle": "Жақын маңдағы бокстар",
-  "nearbyNeedLocation": "2 км шегіндегі бокстарды көрсетеміз",
+  "nearbyNeedLocation": "{km} км шегіндегі бокстарды көрсетеміз",
   "nearbyShareLocation": "Жақын бокстарды көрсету",
-  "nearbyEmpty": "Жақын маңда әзірге бокс жоқ"
+  "nearbyEmpty": "Жақын маңда әзірге бокс жоқ",
+  "unitMeters": "м",
+  "unitKilometers": "км"
 }

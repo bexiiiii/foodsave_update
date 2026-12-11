@@ -295,7 +295,7 @@ public class ProductService {
         int size = Math.max(1, Math.min(limit, 100));
         List<Product> available = productRepository.findAllActiveAvailableProducts(
                 ProductAvailability.visibilityCutoff(), ProductAvailability.currentTimeText(),
-                PageRequest.of(0, 1000)).getContent();
+                Pageable.unpaged()).getContent();
         Map<Long, Double> distance = new HashMap<>();
         List<Product> near = new ArrayList<>();
         for (Product product : available) {
@@ -308,11 +308,12 @@ public class ProductService {
             }
         }
         near.sort(Comparator.comparingDouble(product -> distance.get(product.getId())));
-        List<Product> chosen = near.subList(0, Math.min(size, near.size()));
-        Set<Long> reservedIds = chosen.isEmpty() ? Collections.emptySet()
-                : productAvailabilityService.findReservedProductIds(chosen.stream().map(Product::getId).toList());
-        return chosen.stream()
+        // drop reserved boxes before taking the nearest N, so the list is full when others are free
+        Set<Long> reservedIds = near.isEmpty() ? Collections.emptySet()
+                : productAvailabilityService.findReservedProductIds(near.stream().map(Product::getId).toList());
+        return near.stream()
                 .filter(product -> !reservedIds.contains(product.getId()))
+                .limit(size)
                 .map(product -> convertToDTO(product, reservedIds))
                 .toList();
     }

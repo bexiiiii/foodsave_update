@@ -256,25 +256,27 @@ export default function HomePage() {
     }
   }, []);
 
-  // Where access was already given, refresh the point quietly on every open: keeps the
+  // Where access was already given, refresh the point quietly once per open: keeps the
   // «рядом с вами» banner and the nearby notifications (24 h point) alive without a prompt.
+  const [quietLocation, setQuietLocation] = useState<UserLocation | null>(null);
   useEffect(() => {
-    if (authLoading) return;
     let cancelled = false;
     void refreshLocationSilently().then((location) => {
       if (cancelled || !location) return;
+      setQuietLocation(location);
       setUserLocation(location);
       setLocationStatus("ready");
-      if (user) {
-        syncUserLocation(location.latitude, location.longitude, location.accuracyMeters)
-          .catch((error) => console.warn("Quiet location sync skipped:", error));
-      }
     });
     return () => {
       cancelled = true;
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authLoading, user?.id]);
+  }, []);
+
+  useEffect(() => {
+    if (!quietLocation || !user?.id) return;
+    syncUserLocation(quietLocation.latitude, quietLocation.longitude, quietLocation.accuracyMeters)
+      .catch((error) => console.warn("Quiet location sync skipped:", error));
+  }, [quietLocation, user?.id]);
 
   useEffect(() => {
     if (!userLocation) {
@@ -284,7 +286,7 @@ export default function HomePage() {
     let cancelled = false;
     void apiClient.getNearbyProducts(userLocation.latitude, userLocation.longitude, NEARBY_RADIUS_KM, 50)
       .then((products) => {
-        if (!cancelled) setNearbyCount(products.length);
+        if (!cancelled) setNearbyCount(products.filter(isProductDisplayableInMiniApp).length);
       });
     return () => {
       cancelled = true;

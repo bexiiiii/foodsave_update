@@ -115,7 +115,9 @@
   "nearbyBannerTitle": "Boxes nearby · {count}",
   "nearbyBannerSubtitle": "Within {km} km of you",
   "nearbyPageTitle": "Boxes nearby",
-  "nearbyNeedLocation": "We'll show boxes within 2 km",
+  "nearbyNeedLocation": "We'll show boxes within {km} km",
   "nearbyShareLocation": "Show boxes nearby",
-  "nearbyEmpty": "No boxes nearby yet"
+  "nearbyEmpty": "No boxes nearby yet",
+  "unitMeters": "m",
+  "unitKilometers": "km"
 }
