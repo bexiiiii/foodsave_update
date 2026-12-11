@@ -31,6 +31,17 @@ const getApiBaseUrl = (): string => {
 
 const API_BASE_URL = getApiBaseUrl();
 
+/** Photos saved as relative «/uploads/…» paths live on the API host, not on the mini app host. */
+export const resolveImageUrl = (url: string | null | undefined): string | null => {
+  const value = typeof url === "string" ? url.trim() : "";
+  if (!value) return null;
+  if (value.startsWith("/uploads/") || value.startsWith("uploads/")) {
+    const origin = API_BASE_URL.replace(/\/api\/?$/, "").replace(/\/$/, "");
+    return `${origin}/${value.replace(/^\//, "")}`;
+  }
+  return value;
+};
+
 const isRateLimitError = (error: unknown) => {
   const message = error instanceof Error ? error.message : String(error || '');
   return /(?:\b429\b|too many requests|rate limit)/i.test(message);
@@ -826,6 +837,19 @@ class ApiClient {
           last: true
         };
       }
+    }
+  }
+
+  async getNearbyProducts(latitude: number, longitude: number, radiusKm = 2, limit = 50): Promise<Product[]> {
+    try {
+      const response = await this.makePublicRequest<Product[]>(
+        `/products/nearby?lat=${encodeURIComponent(String(latitude))}&lon=${encodeURIComponent(String(longitude))}` +
+        `&radiusKm=${encodeURIComponent(String(radiusKm))}&limit=${encodeURIComponent(String(limit))}`
+      );
+      return Array.isArray(response) ? response : [];
+    } catch (error) {
+      console.warn("Nearby boxes are unavailable:", error);
+      return [];
     }
   }
 

@@ -71,6 +71,7 @@ public class SecurityConfig {
                 // Public product endpoints - ТОЛЬКО GET для чтения
                 .requestMatchers(HttpMethod.GET, "/api/products/featured").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/products/recommended").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/products/nearby").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/products/categories").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/products/store/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/products/category/**").permitAll()

@@ -143,6 +143,40 @@ export const requestCurrentLocation = async (): Promise<UserLocation> => {
   return browserLocation;
 };
 
+/**
+ * Refresh the location without any permission prompt: only when Telegram (or the browser)
+ * already has access. Returns null otherwise, so opening the app never asks for location.
+ */
+export const refreshLocationSilently = async (): Promise<UserLocation | null> => {
+  if (typeof window === "undefined") return null;
+  const locationManager = window.Telegram?.WebApp?.LocationManager;
+  if (locationManager) {
+    const granted = await new Promise<boolean>((resolve) => {
+      try {
+        if (locationManager.isInited) resolve(!!locationManager.isAccessGranted);
+        else locationManager.init(() => resolve(!!locationManager.isAccessGranted));
+        window.setTimeout(() => resolve(false), 3000);
+      } catch {
+        resolve(false);
+      }
+    });
+    if (granted) {
+      const location = await requestTelegramLocation();
+      if (location) saveLocation(location);
+      return location;
+    }
+  }
+  try {
+    const status = await navigator.permissions?.query({ name: "geolocation" as PermissionName });
+    if (status?.state !== "granted") return null;
+    const location = await requestBrowserLocation();
+    saveLocation(location);
+    return location;
+  } catch {
+    return null;
+  }
+};
+
 export const openTelegramLocationSettings = () => {
   const locationManager = window.Telegram?.WebApp?.LocationManager;
   if (!locationManager?.openSettings) return false;

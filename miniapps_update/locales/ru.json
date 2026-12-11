@@ -59,7 +59,7 @@
   "confirmReservationSubmit": "Подтвердить бронь",
   "confirmReservationCancel": "Отмена",
   "decisionHelpTitle": "Сомневаетесь?",
-  "decisionHelpDescription": "Напишите нам — быстро поможем выбрать подходящий бокс.",
+  "decisionHelpDescription": "Нажмите сюда, чтобы задать вопрос и получить молниеносный ответ!",
   "decisionHelpDismiss": "Скрыть подсказку",
   "noBoxesAvailable": "Сейчас доступных боксов нет. Загляните чуть позже.",
   "boxesLeft": "Осталось {count}",
@@ -110,5 +110,12 @@
   "nearbySaveError": "Не удалось сохранить настройки уведомлений.",
   "nearbyOpen": "Посмотреть бокс",
   "nearbyGone": "Этого бокса уже нет в наличии.",
-  "nearbyCatalog": "Посмотреть другие боксы"
+  "nearbyCatalog": "Посмотреть другие боксы",
+  "productDetailsTitle": "Детали продукта",
+  "nearbyBannerTitle": "Боксов рядом с вами: {count}",
+  "nearbyBannerSubtitle": "В радиусе {km} км — нажмите, чтобы посмотреть",
+  "nearbyPageTitle": "Боксы рядом",
+  "nearbyNeedLocation": "Покажем боксы рядом, когда вы поделитесь местоположением.",
+  "nearbyShareLocation": "Поделиться местоположением",
+  "nearbyEmpty": "В радиусе {km} км сейчас нет боксов."
 }

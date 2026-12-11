@@ -75,12 +75,14 @@ public class Product extends BaseEntity {
     private Category category;
 
     @ElementCollection
+    @org.hibernate.annotations.BatchSize(size = 50)
     @CollectionTable(name = "product_images", joinColumns = @JoinColumn(name = "product_id"))
     @Column(name = "image_url", columnDefinition = "TEXT")
     @Builder.Default
     private List<String> images = new ArrayList<>();
 
     @ElementCollection
+    @org.hibernate.annotations.BatchSize(size = 50)
     @CollectionTable(name = "product_gallery_images", joinColumns = @JoinColumn(name = "product_id"))
     @OrderColumn(name = "display_order")
     @Builder.Default
@@ -145,7 +147,18 @@ public class Product extends BaseEntity {
         images.remove(imageUrl);
     }
 
+    /** The cover photo: the first COVER of the typed gallery, else the first plain image. */
     public String getFirstImage() {
+        if (galleryImages != null && !galleryImages.isEmpty()) {
+            for (ProductGalleryImage image : galleryImages) {
+                if (image != null && image.getType() == com.foodsave.backend.domain.enums.ProductImageType.COVER
+                        && image.getUrl() != null && !image.getUrl().isBlank()) {
+                    return image.getUrl();
+                }
+            }
+            ProductGalleryImage first = galleryImages.get(0);
+            if (first != null && first.getUrl() != null && !first.getUrl().isBlank()) return first.getUrl();
+        }
         return images != null && !images.isEmpty() ? images.get(0) : null;
     }
 

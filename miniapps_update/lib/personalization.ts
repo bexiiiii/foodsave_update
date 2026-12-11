@@ -9,7 +9,8 @@ type ViewedBox = Pick<Product, "id" | "name" | "description" | "storeId" | "cate
 const INTERACTIONS_KEY = "foodsave_box_views_v2";
 const RECENT_VIEWS_KEY = "foodsave_recent_product_views_v1";
 const HELP_DISMISSED_KEY = "foodsave_decision_help_dismissed_at_v1";
-const HELP_SHOWN_SESSION_KEY = "foodsave_decision_help_shown_v2";
+const HELP_SHOWN_SESSION_KEY = "foodsave_decision_help_shown_at_v3";
+const HELP_SHOWN_COOLDOWN_MS = 3 * 60 * 60 * 1000;
 const HELP_SERVER_CHECKED_AT_KEY = "foodsave_decision_help_checked_at_v1";
 const MAX_INTERACTIONS = 60;
 const RECENT_VIEW_WINDOW_MS = 20 * 60 * 1000;
@@ -174,7 +175,9 @@ export const rankProductsForRecommendations = (
 export const canShowDecisionHelpPrompt = () => {
   if (!isBrowser()) return false;
   try {
-    if (sessionStorage.getItem(HELP_SHOWN_SESSION_KEY) === "1") return false;
+    // Telegram clears sessionStorage on every launch, so "already shown" lives in localStorage with a time.
+    const shownAt = Number(localStorage.getItem(HELP_SHOWN_SESSION_KEY) || 0);
+    if (shownAt && Date.now() - shownAt < HELP_SHOWN_COOLDOWN_MS) return false;
     const dismissedAt = Number(localStorage.getItem(HELP_DISMISSED_KEY) || 0);
     return !dismissedAt || Date.now() - dismissedAt >= HELP_COOLDOWN_MS;
   } catch {
@@ -185,7 +188,7 @@ export const canShowDecisionHelpPrompt = () => {
 export const markDecisionHelpPromptShown = () => {
   if (!isBrowser()) return;
   try {
-    sessionStorage.setItem(HELP_SHOWN_SESSION_KEY, "1");
+    localStorage.setItem(HELP_SHOWN_SESSION_KEY, String(Date.now()));
   } catch {
     // Personalization remains optional in restricted browser storage modes.
   }

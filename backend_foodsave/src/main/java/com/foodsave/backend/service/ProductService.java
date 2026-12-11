@@ -281,6 +281,51 @@ public class ProductService {
                 .map(this::convertToDTO);
     }
 
+    /**
+     * Boxes that can be booked right now at stores within {@code radiusKm} of the point, nearest first.
+     * Uses the same visibility rules as the customer catalog; stores without coordinates are skipped.
+     */
+    @Transactional(readOnly = true)
+    public List<ProductDTO> getNearbyProducts(double latitude, double longitude, double radiusKm, int limit) {
+        if (!Double.isFinite(latitude) || !Double.isFinite(longitude)
+                || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+            throw new ApiException("Invalid coordinates", HttpStatus.BAD_REQUEST);
+        }
+        double radius = Math.max(0.2, Math.min(radiusKm, 10.0));
+        int size = Math.max(1, Math.min(limit, 100));
+        List<Product> available = productRepository.findAllActiveAvailableProducts(
+                ProductAvailability.visibilityCutoff(), ProductAvailability.currentTimeText(),
+                PageRequest.of(0, 1000)).getContent();
+        Map<Long, Double> distance = new HashMap<>();
+        List<Product> near = new ArrayList<>();
+        for (Product product : available) {
+            Store store = product.getStore();
+            if (store == null || store.getLatitude() == null || store.getLongitude() == null) continue;
+            double km = distanceKm(latitude, longitude, store.getLatitude(), store.getLongitude());
+            if (km <= radius) {
+                distance.put(product.getId(), km);
+                near.add(product);
+            }
+        }
+        near.sort(Comparator.comparingDouble(product -> distance.get(product.getId())));
+        List<Product> chosen = near.subList(0, Math.min(size, near.size()));
+        Set<Long> reservedIds = chosen.isEmpty() ? Collections.emptySet()
+                : productAvailabilityService.findReservedProductIds(chosen.stream().map(Product::getId).toList());
+        return chosen.stream()
+                .filter(product -> !reservedIds.contains(product.getId()))
+                .map(product -> convertToDTO(product, reservedIds))
+                .toList();
+    }
+
+    static double distanceKm(double lat1, double lon1, double lat2, double lon2) {
+        double dLat = Math.toRadians(lat2 - lat1);
+        double dLon = Math.toRadians(lon2 - lon1);
+        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
+                * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        return 6371.0 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
     @Transactional(readOnly = true)
     public Page<ProductDTO> getRecommendedProducts(Pageable pageable) {
         int requestedSize = Math.max(1, Math.min(pageable.getPageSize(), 100));
@@ -864,7 +909,8 @@ public class ProductService {
                     .toList();
             product.setGalleryImages(new ArrayList<>(galleryImages));
             product.setImages(new ArrayList<>(galleryImages.stream().map(ProductGalleryImage::getUrl).toList()));
-        } else if (dto.getImages() != null) {
+        } else if (dto.getImages() != null && !dto.getImages().equals(product.getImages())) {
+            // A client that only knows the plain list changed the photos: the typed gallery no longer matches.
             product.setImages(dto.getImages());
             product.setGalleryImages(new ArrayList<>());
         } else if (product.getImages() == null) {
@@ -889,11 +935,10 @@ public class ProductService {
 
         List<ProductGalleryImageDTO> gallery = new ArrayList<>();
         for (int index = 0; index < images.size(); index++) {
-            com.foodsave.backend.domain.enums.ProductImageType type = switch (index) {
-                case 0 -> com.foodsave.backend.domain.enums.ProductImageType.COVER;
-                case 1 -> com.foodsave.backend.domain.enums.ProductImageType.INSIDE;
-                default -> com.foodsave.backend.domain.enums.ProductImageType.OUTSIDE;
-            };
+            // Old products only have a plain list: we can't know which photo shows the inside,
+            // so all of them stay cover photos instead of getting a wrong «Внутри/Снаружи» label.
+            com.foodsave.backend.domain.enums.ProductImageType type =
+                    com.foodsave.backend.domain.enums.ProductImageType.COVER;
             gallery.add(ProductGalleryImageDTO.builder().url(images.get(index)).type(type).build());
         }
         return gallery;

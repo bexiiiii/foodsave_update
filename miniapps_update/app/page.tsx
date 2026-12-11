@@ -29,7 +29,7 @@ import { apiClient, canReserveProduct, Category, Product, isProductDisplayableIn
 import ProductAvailabilityBadge from "../components/ProductAvailabilityBadge";
 import { rankProductsForRecommendations, type RecommendationHistory } from "../lib/personalization";
 import { formatPrice, normalizePrice } from "../lib/pricing";
-import { isLocationFresh, readSavedLocation, requestCurrentLocation, UserLocation } from "../lib/location";
+import { isLocationFresh, readSavedLocation, refreshLocationSilently, requestCurrentLocation, UserLocation } from "../lib/location";
 
 const getCurrentPrice = (product: Partial<Product>) =>
   normalizePrice(product.price || product.discountedPrice || product.originalPrice || 0);
@@ -73,6 +73,8 @@ const getDistanceKm = (from: UserLocation | null, product: Product) => {
 
   return earthRadiusKm * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
 };
+
+const NEARBY_RADIUS_KM = 2;
 
 const formatDistance = (distanceKm: number | null) => {
   if (distanceKm === null) return null;
@@ -144,6 +146,7 @@ export default function HomePage() {
   const [userLocation, setUserLocation] = useState<UserLocation | null>(null);
   const [locationStatus, setLocationStatus] = useState<"idle" | "loading" | "ready" | "denied" | "unsupported">("idle");
   const [locationFeedback, setLocationFeedback] = useState<string | null>(null);
+  const [nearbyCount, setNearbyCount] = useState<number | null>(null);
 
   const categories = groupCatalogCategories(safeArray(categoriesResponse).filter((category: Category) => category.active));
   const featuredProducts = useMemo(() => rankProductsForRecommendations(safeArray(featuredProductsResponse?.content)
@@ -252,6 +255,41 @@ export default function HomePage() {
       setLocationStatus("ready");
     }
   }, []);
+
+  // Where access was already given, refresh the point quietly on every open: keeps the
+  // «рядом с вами» banner and the nearby notifications (24 h point) alive without a prompt.
+  useEffect(() => {
+    if (authLoading) return;
+    let cancelled = false;
+    void refreshLocationSilently().then((location) => {
+      if (cancelled || !location) return;
+      setUserLocation(location);
+      setLocationStatus("ready");
+      if (user) {
+        syncUserLocation(location.latitude, location.longitude, location.accuracyMeters)
+          .catch((error) => console.warn("Quiet location sync skipped:", error));
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoading, user?.id]);
+
+  useEffect(() => {
+    if (!userLocation) {
+      setNearbyCount(null);
+      return;
+    }
+    let cancelled = false;
+    void apiClient.getNearbyProducts(userLocation.latitude, userLocation.longitude, NEARBY_RADIUS_KM, 50)
+      .then((products) => {
+        if (!cancelled) setNearbyCount(products.length);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [userLocation]);
 
   useEffect(() => {
     if (!locationFeedback) return;
@@ -484,6 +522,25 @@ export default function HomePage() {
       </section>
 
       <main className="mx-auto w-full max-w-7xl px-4 pt-5 md:px-8 md:pt-8 xl:px-10">
+        {nearbyCount !== null && nearbyCount > 0 && (
+          <Link
+            href="/nearby"
+            className="mb-4 flex items-center gap-3 rounded-2xl border border-[#4CAD73]/20 bg-[#F1FAF4] px-4 py-3 shadow-sm transition-transform active:scale-[0.98] font-inter"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#4CAD73]">
+              <MapPin className="h-5 w-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-bold text-black">
+                {t("nearbyBannerTitle").replace("{count}", String(nearbyCount))}
+              </span>
+              <span className="block text-xs font-medium text-black/55">
+                {t("nearbyBannerSubtitle").replace("{km}", String(NEARBY_RADIUS_KM))}
+              </span>
+            </span>
+            <ChevronRight className="h-5 w-5 shrink-0 text-black/35" />
+          </Link>
+        )}
         <div className="fs-map-preview relative h-36 overflow-hidden rounded-3xl bg-[#f5f7f4] shadow-[0_8px_24px_rgba(20,45,24,0.08)] md:h-64 lg:h-72">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/map/map.png" alt="" className="absolute inset-0 h-full w-full object-cover" />

@@ -41,10 +41,7 @@ public class OrderItemDTO {
     public static OrderItemDTO fromEntity(OrderItem item) {
         String productImage = null;
         try {
-            List<String> images = item.getProduct().getImages();
-            if (images != null && !images.isEmpty()) {
-                productImage = images.get(0);
-            }
+            productImage = item.getProduct().getFirstImage();
         } catch (Exception e) {
             // fallback: leave productImage null
         }

@@ -69,6 +69,16 @@ public class ProductController {
         return ResponseEntity.ok(productService.getFeaturedProducts(includeUnavailable, pageable));
     }
 
+    @GetMapping("/nearby")
+    @Operation(summary = "Bookable boxes near a point, nearest first")
+    public ResponseEntity<List<ProductDTO>> getNearbyProducts(
+            @RequestParam double lat,
+            @RequestParam double lon,
+            @RequestParam(defaultValue = "2") double radiusKm,
+            @RequestParam(defaultValue = "50") int limit) {
+        return ResponseEntity.ok(productService.getNearbyProducts(lat, lon, radiusKm, limit));
+    }
+
     @GetMapping("/recommended")
     @Operation(summary = "Get personalized product recommendations")
     public ResponseEntity<Page<ProductDTO>> getRecommendedProducts(Pageable pageable) {

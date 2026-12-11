@@ -34,7 +34,7 @@ public interface ProductEventRepository extends JpaRepository<ProductEvent, Long
             "FROM ProductEvent e WHERE e.eventType = :eventType AND e.boxId IS NOT NULL " +
             "AND e.occurredAt >= :since AND " +
             "((:userId IS NOT NULL AND e.user.id = :userId) OR " +
-            "(:userId IS NULL AND :sessionId IS NOT NULL AND e.sessionId = :sessionId))")
+            "(:sessionId IS NOT NULL AND e.sessionId = :sessionId))")
     DecisionHelpProjection findDecisionHelpActivity(@Param("eventType") ProductEventType eventType,
                                                     @Param("userId") Long userId,
                                                     @Param("sessionId") String sessionId,
@@ -43,7 +43,7 @@ public interface ProductEventRepository extends JpaRepository<ProductEvent, Long
     @Query("SELECT COUNT(e) FROM ProductEvent e WHERE e.eventType IN :eventTypes " +
             "AND e.occurredAt >= :since AND " +
             "((:userId IS NOT NULL AND e.user.id = :userId) OR " +
-            "(:userId IS NULL AND :sessionId IS NOT NULL AND e.sessionId = :sessionId))")
+            "(:sessionId IS NOT NULL AND e.sessionId = :sessionId))")
     long countRecentDecisionHelpEvents(@Param("eventTypes") Set<ProductEventType> eventTypes,
                                        @Param("userId") Long userId,
                                        @Param("sessionId") String sessionId,

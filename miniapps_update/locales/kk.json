@@ -58,8 +58,8 @@
   "confirmReservationTotal": "Жиыны",
   "confirmReservationSubmit": "Бронды растау",
   "confirmReservationCancel": "Бас тарту",
-  "decisionHelpTitle": "Таңдай алмай тұрсыз ба?",
-  "decisionHelpDescription": "Бізге жазыңыз — лайықты боксты жылдам таңдауға көмектесеміз.",
+  "decisionHelpTitle": "Күмәніңіз бар ма?",
+  "decisionHelpDescription": "Сұрақ қойып, жедел жауап алу үшін осында басыңыз!",
   "decisionHelpDismiss": "Кеңесті жасыру",
   "noBoxesAvailable": "Қазір қолжетімді боксылар жоқ. Кейінірек кіріп көріңіз.",
   "boxesLeft": "{count} қалды",
@@ -110,5 +110,12 @@
   "nearbySaveError": "Хабарландыру баптауларын сақтау мүмкін болмады.",
   "nearbyOpen": "Боксты көру",
   "nearbyGone": "Бұл бокс енді қолжетімсіз.",
-  "nearbyCatalog": "Басқа бокстарды көру"
+  "nearbyCatalog": "Басқа бокстарды көру",
+  "productDetailsTitle": "Өнім туралы",
+  "nearbyBannerTitle": "Жаныңызда {count} бокс бар",
+  "nearbyBannerSubtitle": "{km} км радиуста — көру үшін басыңыз",
+  "nearbyPageTitle": "Жақын маңдағы бокстар",
+  "nearbyNeedLocation": "Орналасқан жеріңізбен бөліссеңіз, жақын маңдағы бокстарды көрсетеміз.",
+  "nearbyShareLocation": "Орналасқан жермен бөлісу",
+  "nearbyEmpty": "{km} км радиуста қазір бокс жоқ."
 }

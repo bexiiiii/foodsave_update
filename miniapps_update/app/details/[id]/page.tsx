@@ -5,7 +5,7 @@ import { CheckCircle, ChevronLeft, ChevronRight, HelpCircle, MapPin, Minus, Plus
 import { useParams, useRouter } from "next/navigation";
 import { useTelegram } from "../../../hooks/useTelegram";
 import { useTranslation } from "../../../hooks/useTranslation";
-import { apiClient, canReserveProduct, isProductDisplayableInMiniApp, Order, Product, ProductGalleryImage, ProductImageType, Store } from "../../../lib/api";
+import { apiClient, resolveImageUrl, canReserveProduct, isProductDisplayableInMiniApp, Order, Product, ProductGalleryImage, ProductImageType, Store } from "../../../lib/api";
 import ProductAvailabilityBadge from "../../../components/ProductAvailabilityBadge";
 import { formatPrice, normalizePrice } from "../../../lib/pricing";
 import BackButton from "../../../components/BackButton";
@@ -46,13 +46,14 @@ function resolveProductImages(product: Product | null): ProductGalleryImage[] {
       && image.url.trim()
       && galleryTypes.includes(image.type),
     ))
-    .map(image => ({ ...image, url: image.url.trim() }));
+    .map(image => ({ ...image, url: resolveImageUrl(image.url) || image.url.trim() }));
 
   const fallbackImages = [...(product.images || []), product.imageUrl]
     .filter((image): image is string => typeof image === "string" && image.trim().length > 0)
-    .map((url, index) => ({
-      url: url.trim(),
-      type: index === 0 ? "COVER" as const : index === 1 ? "INSIDE" as const : "OUTSIDE" as const,
+    .map(url => ({
+      // a plain photo list says nothing about inside/outside: keep them all as cover photos
+      url: resolveImageUrl(url) || url.trim(),
+      type: "COVER" as const,
     }));
 
   const images = categorizedImages.length > 0 ? categorizedImages : fallbackImages;
@@ -83,6 +84,10 @@ export default function ProductDetailsPage() {
   const [toast, setToast] = useState<{ title: string; itemName: string } | null>(null);
   const [isTogglingFavorite, setIsTogglingFavorite] = useState(false);
   const [showDecisionHelpPrompt, setShowDecisionHelpPrompt] = useState(false);
+  const [brokenImageUrls, setBrokenImageUrls] = useState<string[]>([]);
+  const markImageBroken = (url: string) =>
+    setBrokenImageUrls(previous => (previous.includes(url) ? previous : [...previous, url]));
+  const [decisionHelpQueued, setDecisionHelpQueued] = useState<{ source: string; sessionId: string } | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const galleryTouchStartX = useRef<number | null>(null);
 
@@ -126,9 +131,9 @@ export default function ProductDetailsPage() {
           try {
             const recordedView = recordProductView(productData);
             const localEligible = shouldShowDecisionHelpPrompt();
+            const attribution = readAttribution();
+            const sessionId = getPersonalizationSessionId();
             if (recordedView) {
-              const attribution = readAttribution();
-              const sessionId = getPersonalizationSessionId();
               void apiClient.trackEvent({
                 eventType: "BOX_VIEWED",
                 sessionId: String(attribution.sessionId || sessionId),
@@ -148,7 +153,8 @@ export default function ProductDetailsPage() {
                   discountPercent: productData.discountPercentage,
                 },
               });
-
+            }
+            if (recordedView || localEligible) {
               decisionHelpTimer = window.setTimeout(async () => {
                 let serverEligible = false;
                 if (!localEligible && shouldCheckDecisionHelpServer()) {
@@ -161,18 +167,7 @@ export default function ProductDetailsPage() {
                 }
                 if (!isMounted || !canShowDecisionHelpPrompt() || (!localEligible && !serverEligible)) return;
 
-                markDecisionHelpPromptShown();
-                setShowDecisionHelpPrompt(true);
-                void apiClient.trackEvent({
-                  eventType: "DECISION_HELP_SHOWN",
-                  sessionId,
-                  source: String(attribution.source || "direct"),
-                  partnerId: productData.storeId,
-                  branchId: productData.storeId,
-                  boxId: productData.id,
-                  language: localStorage.getItem("language") || undefined,
-                  idempotencyKey: `decision-help-shown-${sessionId}`,
-                });
+                setDecisionHelpQueued({ source: String(attribution.source || "direct"), sessionId });
               }, localEligible ? 150 : 800);
             }
           } catch (personalizationError) {
@@ -367,6 +362,24 @@ export default function ProductDetailsPage() {
     }
   };
 
+  useEffect(() => {
+    // Count the prompt as shown only once the page itself is on screen (not the loading skeleton).
+    if (!decisionHelpQueued || isLoading || !product || !canShowDecisionHelpPrompt()) return;
+    markDecisionHelpPromptShown();
+    setShowDecisionHelpPrompt(true);
+    setDecisionHelpQueued(null);
+    void apiClient.trackEvent({
+      eventType: "DECISION_HELP_SHOWN",
+      sessionId: decisionHelpQueued.sessionId,
+      source: decisionHelpQueued.source,
+      partnerId: product.storeId,
+      branchId: product.storeId,
+      boxId: product.id,
+      language: localStorage.getItem("language") || undefined,
+      idempotencyKey: `decision-help-shown-${decisionHelpQueued.sessionId}-${product.id}`,
+    });
+  }, [decisionHelpQueued, isLoading, product]);
+
   const openDecisionHelp = () => {
     dismissDecisionHelpPrompt();
     setShowDecisionHelpPrompt(false);
@@ -380,9 +393,21 @@ export default function ProductDetailsPage() {
       language,
       idempotencyKey: `decision-help-opened-${getPersonalizationSessionId()}`,
     });
-    if (window.Telegram?.WebApp?.openTelegramLink) {
-      window.Telegram.WebApp.openTelegramLink(supportUrl);
-      return;
+    try {
+      if (window.Telegram?.WebApp?.openTelegramLink) {
+        window.Telegram.WebApp.openTelegramLink(supportUrl);
+        return;
+      }
+    } catch (linkError) {
+      console.warn("openTelegramLink failed, falling back:", linkError);
+    }
+    try {
+      if (window.Telegram?.WebApp?.openLink) {
+        window.Telegram.WebApp.openLink(supportUrl);
+        return;
+      }
+    } catch {
+      // fall through to a plain link
     }
     window.open(supportUrl, "_blank", "noopener,noreferrer");
   };
@@ -427,10 +452,10 @@ export default function ProductDetailsPage() {
     );
   }
 
-  const productImages = resolveProductImages(product);
+  const productImages = resolveProductImages(product).filter(image => !brokenImageUrls.includes(image.url));
   const canReserve = canReserveProduct(product);
   const availabilityLabel = t("boxReserved");
-  const activeImage = productImages[activeImageIndex] || null;
+  const activeImage = productImages[Math.min(activeImageIndex, Math.max(productImages.length - 1, 0))] || null;
   const hasMultipleImages = productImages.length > 1;
   const availableGalleryTypes = galleryTypes.filter(type => productImages.some(image => image.type === type));
   const showPreviousImage = () => {
@@ -458,7 +483,7 @@ export default function ProductDetailsPage() {
       <div className="px-4 pt-4 pb-4 border-b border-gray-100">
         <div className="flex items-center gap-4">
           <BackButton fallback={product.storeId ? `/boxes?storeId=${product.storeId}` : "/markets"} />
-          <h1 className="text-xl font-bold text-black font-inter flex-1">Детали продукта</h1>
+          <h1 className="text-xl font-bold text-black font-inter flex-1">{t("productDetailsTitle")}</h1>
           <button
             aria-label={isFavorite ? "Убрать из избранного" : "Добавить в избранное"}
             disabled={isTogglingFavorite}
@@ -474,7 +499,7 @@ export default function ProductDetailsPage() {
       </div>
 
       {showDecisionHelpPrompt && (
-        <div className="px-4 mt-4">
+        <div className="sticky top-2 z-30 px-4 mt-4">
           <div className="rounded-2xl border border-[#4CAD73]/20 bg-[#F1FAF4] p-3 shadow-sm">
             <div className="flex items-start gap-3">
               <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#4CAD73]">
@@ -548,6 +573,7 @@ export default function ProductDetailsPage() {
               src={activeImage.url}
               alt={`${product.name} — ${galleryLabels[activeImage.type].toLowerCase()}`}
               className="w-full h-full object-cover"
+              onError={() => markImageBroken(activeImage.url)}
             />
           ) : (
             <div className="w-full h-full bg-[#4CAD73] flex items-center justify-center">
@@ -583,7 +609,7 @@ export default function ProductDetailsPage() {
               </div>
             </>
           )}
-          {activeImage && (
+          {activeImage && hasMultipleImages && (
             <div className="absolute bottom-4 left-4 rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-black shadow-sm backdrop-blur">
               {galleryLabels[activeImage.type]}
             </div>
@@ -621,7 +647,7 @@ export default function ProductDetailsPage() {
                 }`}
                 aria-label={`Открыть фото ${index + 1}`}
               >
-                <img src={image.url} alt="" className="h-full w-full object-cover" />
+                <img src={image.url} alt="" className="h-full w-full object-cover" onError={() => markImageBroken(image.url)} />
                 <span className="absolute inset-x-1 bottom-1 truncate rounded-full bg-black/50 px-1.5 py-0.5 text-[10px] font-semibold text-white">
                   {galleryLabels[image.type]}
                 </span>

@@ -58,8 +58,8 @@
   "confirmReservationTotal": "Total",
   "confirmReservationSubmit": "Confirm reservation",
   "confirmReservationCancel": "Cancel",
-  "decisionHelpTitle": "Not sure what to choose?",
-  "decisionHelpDescription": "Message us and we’ll quickly help you find the right box.",
+  "decisionHelpTitle": "Not sure?",
+  "decisionHelpDescription": "Tap here to ask a question and get a lightning-fast answer!",
   "decisionHelpDismiss": "Hide suggestion",
   "noBoxesAvailable": "No boxes are available right now. Check back later.",
   "boxesLeft": "{count} left",
@@ -110,5 +110,12 @@
   "nearbySaveError": "Could not save notification settings.",
   "nearbyOpen": "View box",
   "nearbyGone": "This box is no longer available.",
-  "nearbyCatalog": "See other boxes"
+  "nearbyCatalog": "See other boxes",
+  "productDetailsTitle": "Product details",
+  "nearbyBannerTitle": "{count} boxes near you",
+  "nearbyBannerSubtitle": "Within {km} km — tap to see them",
+  "nearbyPageTitle": "Boxes nearby",
+  "nearbyNeedLocation": "Share your location and we'll show boxes nearby.",
+  "nearbyShareLocation": "Share location",
+  "nearbyEmpty": "No boxes within {km} km right now."
 }

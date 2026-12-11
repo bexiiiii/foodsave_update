@@ -56,10 +56,13 @@ public class ProductEventService {
         if (request == null || request.eventType() == null) {
             return;
         }
+        // The security context is bound to this request thread; resolve the user here,
+        // the executor thread would see an anonymous context and save the event without a user.
+        Long currentUserId = securityUtil.getCurrentUserId();
         try {
             analyticsExecutor.execute(() -> {
                 try {
-                    saveEvent(request);
+                    saveEvent(request, currentUserId);
                 } catch (Exception e) {
                     log.warn("Product analytics event failed but user flow continues: type={}", request.eventType(), e);
                 }
@@ -71,12 +74,17 @@ public class ProductEventService {
 
     @Transactional
     public void saveEvent(ProductEventRequest request) {
+        saveEvent(request, securityUtil.getCurrentUserId());
+    }
+
+    @Transactional
+    public void saveEvent(ProductEventRequest request, Long currentUserId) {
         if (request.idempotencyKey() != null && !request.idempotencyKey().isBlank()
                 && productEventRepository.findByIdempotencyKey(request.idempotencyKey()).isPresent()) {
             return;
         }
 
-        User user = resolveUser(request);
+        User user = resolveUser(request, currentUserId);
         Order reservation = request.reservationId() != null
                 ? orderRepository.findById(request.reservationId()).orElse(null)
                 : null;
@@ -138,8 +146,7 @@ public class ProductEventService {
         );
     }
 
-    private User resolveUser(ProductEventRequest request) {
-        Long currentUserId = securityUtil.getCurrentUserId();
+    private User resolveUser(ProductEventRequest request, Long currentUserId) {
         if (currentUserId != null) {
             return userRepository.findById(currentUserId).orElse(null);
         }

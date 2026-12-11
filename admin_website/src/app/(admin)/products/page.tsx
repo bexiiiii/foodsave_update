@@ -100,10 +100,9 @@ const IMAGE_SECTIONS: Array<{
     { type: 'OUTSIDE', title: 'Как выглядит снаружи', description: 'Добавьте упаковку и общий вид бокса.' },
 ];
 
-const legacyGalleryImages = (images: string[] = []): ProductGalleryImage[] => images.map((url, index) => ({
-    url,
-    type: index === 0 ? 'COVER' : index === 1 ? 'INSIDE' : 'OUTSIDE',
-}));
+// Old products only have a plain photo list: keep every photo as a cover until a manager moves it.
+const legacyGalleryImages = (images: string[] = []): ProductGalleryImage[] =>
+    Array.from(new Set(images.filter(Boolean))).map(url => ({ url, type: 'COVER' as const }));
 
 const formatExpiryDateForApi = (date: string) => {
     if (!date) return undefined;
@@ -330,6 +329,16 @@ export default function ProductsPage() {
         });
     };
 
+    const moveGalleryImage = (imageToMove: ProductGalleryImage & { file?: File }, type: ProductGalleryImage['type']) => {
+        setFormData(prev => ({
+            ...prev,
+            galleryImages: [
+                ...prev.galleryImages.filter(image => image !== imageToMove),
+                { ...imageToMove, type },
+            ],
+        }));
+    };
+
     const makePrimaryCover = (imageToPromote: ProductGalleryImage & { file?: File }) => {
         setFormData(prev => ({
             ...prev,
@@ -436,7 +445,7 @@ export default function ProductsPage() {
             formData.galleryImages.filter(image => image.type === section.type)
         );
 
-        return Promise.all(imagesBySection.map(async image => {
+        const uploaded = await Promise.all(imagesBySection.map(async image => {
             if (!image.file) {
                 return { url: image.url, type: image.type };
             }
@@ -449,6 +458,9 @@ export default function ProductsPage() {
             const uploadResponse = await FileUploadService.uploadImage(image.file);
             return { url: uploadResponse.url, type: image.type };
         }));
+        // The same file uploaded twice comes back with the same URL: keep it once.
+        const seen = new Set<string>();
+        return uploaded.filter(image => !seen.has(image.url) && Boolean(seen.add(image.url)));
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -1157,9 +1169,16 @@ export default function ProductsPage() {
                                                                 <div key={`${image.url}-${index}`} className="group relative aspect-square overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
                                                                     <img src={image.url} alt={`${section.title}, фото ${index + 1}`} className="h-full w-full object-cover" />
                                                                     <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/75 via-black/25 to-transparent p-2 pt-8">
-                                                                        <span className="text-[11px] font-semibold text-white">
-                                                                            {isPrimary ? 'Главная' : `Фото ${index + 1}`}
-                                                                        </span>
+                                                                        <select
+                                                                            aria-label="Раздел фото"
+                                                                            value={image.type}
+                                                                            onChange={event => moveGalleryImage(image, event.target.value as ProductGalleryImage['type'])}
+                                                                            className="max-w-[60%] rounded-lg bg-white/90 px-1.5 py-1 text-[11px] font-semibold text-gray-800 shadow-sm"
+                                                                        >
+                                                                            <option value="COVER">{isPrimary ? 'Главная' : 'Обложка'}</option>
+                                                                            <option value="INSIDE">Внутри</option>
+                                                                            <option value="OUTSIDE">Снаружи</option>
+                                                                        </select>
                                                                         <button
                                                                             type="button"
                                                                             onClick={() => removeGalleryImage(image)}

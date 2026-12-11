@@ -158,11 +158,10 @@ public class ProductDTO {
     private static List<ProductGalleryImageDTO> legacyGallery(List<String> images) {
         List<ProductGalleryImageDTO> gallery = new ArrayList<>();
         for (int index = 0; index < images.size(); index++) {
-            com.foodsave.backend.domain.enums.ProductImageType type = switch (index) {
-                case 0 -> com.foodsave.backend.domain.enums.ProductImageType.COVER;
-                case 1 -> com.foodsave.backend.domain.enums.ProductImageType.INSIDE;
-                default -> com.foodsave.backend.domain.enums.ProductImageType.OUTSIDE;
-            };
+            // Old products only have a plain list: we can't know which photo shows the inside,
+            // so all of them stay cover photos instead of getting a wrong «Внутри/Снаружи» label.
+            com.foodsave.backend.domain.enums.ProductImageType type =
+                    com.foodsave.backend.domain.enums.ProductImageType.COVER;
             gallery.add(ProductGalleryImageDTO.builder().url(images.get(index)).type(type).build());
         }
         return gallery;
